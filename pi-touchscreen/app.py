@@ -180,7 +180,7 @@ def handler(station):
             if path=="/api/places":
                 try:return self.json({"results":station.search(parse_qs(parsed.query).get("q",[""])[0])})
                 except Exception as exc:return self.json({"error":str(exc)},400)
-            files={"/":("index.html","text/html"),"/app.css":("app.css","text/css"),"/app.js":("app.js","text/javascript")}
+            files={"/":("index.html","text/html"),"/app.css":("app.css","text/css"),"/app.js":("app.js","text/javascript"),"/touch-keyboard.js":("touch-keyboard.js","text/javascript")}
             if path not in files:return self.json({"error":"Not found"},404)
             name,mime=files[path];body=(ROOT/"static"/name).read_bytes()
             self.send_response(200);self.send_header("Content-Type",mime+"; charset=utf-8");self.send_header("Cache-Control","no-cache");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)

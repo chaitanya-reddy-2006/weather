@@ -8,3 +8,22 @@ dialog{margin:auto;max-width:540px;width:calc(100% - 32px);max-height:calc(100dv
 @media(max-width:599px){.top{padding:8px 10px}.brand strong{font-size:16px}.brand small{max-width:126px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mark{width:32px;height:32px;font-size:23px}.clock{display:none}.location-button{max-width:165px}#location-name{max-width:112px}main{padding:10px 10px 75px}.comparison{gap:7px}.temperature{font-size:36px}.metrics{gap:5px}.metrics b{font-size:14px}.sensor-strip{grid-template-columns:repeat(2,1fr);row-gap:8px}.sensor-strip>div:nth-child(3){border-left:0;padding-left:0}.logger-strip{grid-template-columns:repeat(3,1fr)}.logger-strip>div:nth-child(3){border-left:1px solid var(--line);padding-left:8px}.sensor-strip b{font-size:15px}.controls{grid-template-columns:1fr 1fr}.controls button{grid-column:1/-1}.page-head{flex-wrap:wrap}.actions{margin-left:auto}nav{padding:5px}nav button{flex-direction:column;gap:3px;font-size:11px}.nav-icon{font-size:19px}.notice{font-size:11px}}
 
 .exit-button{min-height:42px;padding:8px 10px;color:var(--muted);border:1px solid var(--line);border-radius:9px;background:#112a31;white-space:nowrap}.exit-button:hover{color:var(--text);background:#25464b}.exit-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#exit-message{margin-top:8px}@media(max-width:599px){.top-right{gap:5px}.exit-button{padding:8px;font-size:17px}.exit-button span{display:none}}
+
+/* Touch search keyboard stays usable at the 800×480 kiosk resolution. */
+#place-dialog{max-width:690px;width:calc(100% - 22px);max-height:calc(100dvh - 20px);padding:12px}
+#place-dialog[open]{display:flex;flex-direction:column;overflow:hidden;gap:7px}
+#place-dialog .dialog-header,#place-dialog #place-form{margin:0;flex-shrink:0}
+.location-tools{display:flex;align-items:center;gap:6px}
+.location-tools .secondary,.location-tools .icon-button{min-height:39px;padding:7px 11px}
+.touch-keyboard{display:flex;flex-direction:column;gap:5px;background:#0b1e26;border:1px solid #28454d;padding:7px;border-radius:10px;flex-shrink:0}
+.touch-keyboard[hidden]{display:none}
+.touch-key-row{display:flex;gap:5px;justify-content:center}
+.touch-key{flex:1;max-width:58px;min-width:0;min-height:44px;padding:4px 2px;background:#24434b;color:var(--text);font-size:17px;font-weight:600;border:1px solid #37606a;border-radius:7px;touch-action:manipulation;user-select:none}
+.touch-key:active{background:#397369}
+.touch-key.wide{flex:1.5;max-width:110px;font-size:13px}
+.touch-key.space{flex:4;max-width:300px;font-size:13px}
+.touch-key.search-key,.touch-key.key-active{background:var(--accent);color:#082627;border-color:var(--accent)}
+#place-results{overflow:auto;min-height:0;margin-top:0;overscroll-behavior:contain}
+#place-message{flex-shrink:0}
+@media(max-height:520px){.touch-key{min-height:40px}.touch-keyboard{gap:4px;padding:5px}.touch-key-row{gap:4px}#place-dialog .dialog-header h2{font-size:17px}}
+@media(max-width:480px){.touch-key{min-height:39px;font-size:14px}.touch-key.wide{font-size:11px}.touch-key-row{gap:3px}.touch-keyboard{padding:4px}.location-tools .secondary{font-size:11px;padding:6px}}

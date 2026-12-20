@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {editText}=require("../static/touch-keyboard.js");
+let field={value:"",caret:0};
+for(const key of ["V","i","j","a","y","a","w","a","d","a"])field=editText(field.value,field.caret,field.caret,key);
+assert.equal(field.value,"Vijayawada");
+assert.deepEqual(editText("NewDelhi",3,3,"space"),{value:"New Delhi",caret:4});
+assert.equal(editText("Rajahmundry",0,4,"V").value,"Vhmundry");
+assert.equal(editText("Vizag",5,5,"backspace").value,"Viza");
+assert.equal(editText("abc",0,0,"backspace").value,"abc");
+assert.equal(editText("abc",0,3,"clear").value,"");
+assert.equal(editText("x".repeat(100),100,100,"a").value.length,100);
+console.log("Touch keyboard text editing tests passed");

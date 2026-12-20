@@ -74,3 +74,7 @@ Synthetic local tests cover CSV/TSV, historical timestamps, parser/append behavi
 ### Exit from touchscreen
 
 Tap **Exit** in the top bar, then **Exit to desktop**. The dedicated kiosk browser closes; the backend and enabled data logger continue to run. Reopen using the WeatherCast icon on the desktop or the Applications menu. The next reboot still opens WeatherCast automatically. Upgrading from the original kiosk launcher requires one reboot to enable this dedicated browser profile.
+
+### Location touch keyboard
+
+Tap the location selector. The WeatherCast dialog opens its own touchscreen QWERTY keyboard automatically, independent of Raspberry Pi OS/Squeekboard. Use Shift, 123, Space, Backspace, Clear or Search; the keyboard collapses to make room for the matching places. Tap the search field or Keyboard to reopen it. Physical keyboards continue to work too.
