@@ -81,3 +81,6 @@ Tap the location selector. The Weather Forecasting dialog opens its own touchscr
 
 ### Display design
 The landscape interface uses a left touch navigation rail, distinct local and online reading cards, compact sensor tiles and a forecast metric selector. The public display name and desktop launcher are Weather Forecasting; repository folders, local CSV and systemd service names are unchanged.
+
+### Automatic startup without keyring unlock
+Enable desktop auto-login in Raspberry Pi OS. The dedicated local-only kiosk uses Chromium’s basic password store to avoid a desktop keyring unlock prompt; the dashboard itself does not store browser login credentials. Do not save website passwords in this kiosk profile. Other Chromium profiles and system/SSH authentication are not modified.
