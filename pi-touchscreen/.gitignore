@@ -1,0 +1,4 @@
+config.json
+model.npz
+*.csv
+__pycache__/
