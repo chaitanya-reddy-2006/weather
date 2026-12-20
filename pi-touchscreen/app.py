@@ -200,7 +200,7 @@ def handler(station):
                 if path=="/api/train":station.train_daily();return self.json({"ok":True},202)
                 if path=="/api/exit-kiosk":
                     if self.headers.get("Origin") != f"http://127.0.0.1:{station.c.get('port',5000)}":return self.json({"error":"Invalid origin"},403)
-                    close_kiosk()
+                    close_kiosk(int(station.c.get('port',5000)))
                     return self.json({"ok":True})
                 return self.json({"error":"Not found"},404)
             except (ValueError,KeyError,OSError,TypeError) as exc:return self.json({"error":str(exc)},409)
