@@ -13,7 +13,7 @@ PORT=$(python3 -c 'import json; print(int(json.load(open("config.json")).get("po
 python3 -m py_compile app.py data.py lstm.py train_model.py logger.py daily_model.py train_daily.py kiosk.py
 sudo tee /etc/systemd/system/weathercast-local.service >/dev/null <<EOF
 [Unit]
-Description=WeatherCast local dashboard
+Description=Weather Forecasting local dashboard
 After=network.target
 [Service]
 Type=simple
@@ -41,7 +41,7 @@ block=f"{start}\n/bin/bash {shlex.quote(str(root/'kiosk.sh'))} &\n{end}\n"
 if start in old and end not in old:raise SystemExit("Incomplete WeatherCast autostart block; please repair it manually.")
 p.write_text(re.sub(r"(?ms)^# WEATHERCAST_KIOSK\n.*?^# END_WEATHERCAST_KIOSK\n?", "",old).rstrip()+"\n\n"+block)
 # Add a launcher to the Applications menu and (where present) desktop.
-launcher="[Desktop Entry]\nType=Application\nName=WeatherCast\nComment=Open WeatherCast touchscreen dashboard\nExec=/bin/bash "+'"'+str(root/'kiosk.sh').replace('"','\\"')+'"'+"\nIcon=weather-clear\nTerminal=false\nCategories=Utility;\n"
+launcher="[Desktop Entry]\nType=Application\nName=Weather Forecasting\nComment=Open Weather Forecasting touchscreen dashboard\nExec=/bin/bash "+'"'+str(root/'kiosk.sh').replace('"','\\"')+'"'+"\nIcon=weather-clear\nTerminal=false\nCategories=Utility;\n"
 menu=Path.home()/".local/share/applications";menu.mkdir(parents=True,exist_ok=True)
 (app:=menu/"weathercast.desktop").write_text(launcher);app.chmod(0o755)
 desktop=Path.home()/"Desktop"

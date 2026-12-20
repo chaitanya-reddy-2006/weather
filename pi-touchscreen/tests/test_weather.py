@@ -69,7 +69,7 @@ class Tests(unittest.TestCase):
         thread=threading.Thread(target=http.serve_forever,daemon=True);thread.start()
         base="http://127.0.0.1:"+str(http.server_port)
         try:
-            with urlopen(base+"/") as r: self.assertIn(b"WeatherCast",r.read())
+            with urlopen(base+"/") as r: self.assertIn(b"Weather Forecasting",r.read())
             with urlopen(base+"/api/snapshot") as r:
                 data=json.load(r);self.assertTrue(data["sensor_stale"])
             with tempfile.TemporaryDirectory() as tmp,patch("app.ROOT",Path(tmp)):

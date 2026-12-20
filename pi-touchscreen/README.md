@@ -1,4 +1,4 @@
-# WeatherCast AI — Pi touchscreen edition (v2)
+# Weather Forecasting — Raspberry Pi touchscreen edition
 
 Standalone local dashboard for Raspberry Pi 4/5 with Raspberry Pi OS Desktop (Labwc). No Supabase, no Node.js and no cloud storage. Local CSV data continues to be the source of truth.
 
@@ -73,8 +73,11 @@ Synthetic local tests cover CSV/TSV, historical timestamps, parser/append behavi
 
 ### Exit from touchscreen
 
-Tap **Exit** in the top bar, then **Exit to desktop**. The dedicated kiosk browser closes; the backend and enabled data logger continue to run. Reopen using the WeatherCast icon on the desktop or the Applications menu. The next reboot still opens WeatherCast automatically. Upgrading from the original kiosk launcher requires one reboot to enable this dedicated browser profile.
+Tap **Exit** in the top bar, then **Exit to desktop**. The dedicated kiosk browser closes; the backend and enabled data logger continue to run. Reopen using the Weather Forecasting icon on the desktop or the Applications menu. The next reboot still opens WeatherCast automatically. Upgrading from the original kiosk launcher requires one reboot to enable this dedicated browser profile.
 
 ### Location touch keyboard
 
-Tap the location selector. The WeatherCast dialog opens its own touchscreen QWERTY keyboard automatically, independent of Raspberry Pi OS/Squeekboard. Use Shift, 123, Space, Backspace, Clear or Search; the keyboard collapses to make room for the matching places. Tap the search field or Keyboard to reopen it. Physical keyboards continue to work too.
+Tap the location selector. The Weather Forecasting dialog opens its own touchscreen QWERTY keyboard automatically, independent of Raspberry Pi OS/Squeekboard. Use Shift, 123, Space, Backspace, Clear or Search; the keyboard collapses to make room for the matching places. Tap the search field or Keyboard to reopen it. Physical keyboards continue to work too.
+
+### Display design
+The landscape interface uses a left touch navigation rail, distinct local and online reading cards, compact sensor tiles and a forecast metric selector. The public display name and desktop launcher are Weather Forecasting; repository folders, local CSV and systemd service names are unchanged.

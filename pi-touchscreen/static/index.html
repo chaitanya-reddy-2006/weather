@@ -1,34 +1,75 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WeatherCast · Station</title><link rel="stylesheet" href="/app.css"><script defer src="/touch-keyboard.js"></script><script defer src="/app.js"></script></head>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather Forecasting</title>
+<link rel="stylesheet" href="/app.css">
+<script defer src="/touch-keyboard.js"></script><script defer src="/app.js"></script>
+</head>
 <body>
-<header class="top"><div class="brand"><span class="mark">◉</span><div><strong>WeatherCast<span> AI</span></strong><small id="station">Local weather station</small></div></div><div class="top-right"><button id="location-button" class="location-button" aria-haspopup="dialog"><span class="loc-icon">⌖</span><span id="location-name">Select place</span><span>⌄</span></button><button id="exit-button" class="exit-button" title="Return to Raspberry Pi desktop" aria-label="Exit to desktop">↪ <span>Exit</span></button><div class="clock"><b id="clock">—</b><small id="date">—</small></div></div></header>
+<header class="top">
+  <div class="brand"><div class="mark" aria-hidden="true"><span>☀</span><b>☁</b></div><div><strong>Weather Forecasting</strong><small id="station">Local weather station</small></div></div>
+  <div class="top-right">
+    <button id="location-button" class="location-button" aria-haspopup="dialog"><span class="loc-icon" aria-hidden="true">⌖</span><span id="location-name">Select place</span><span aria-hidden="true">⌄</span></button>
+    <div class="clock"><b id="clock">—</b><small id="date">—</small></div>
+    <button id="exit-button" class="exit-button" title="Return to Raspberry Pi desktop" aria-label="Exit to desktop"><span class="exit-glyph" aria-hidden="true">↪</span><span>Exit</span></button>
+  </div>
+</header>
+<nav aria-label="Main navigation">
+  <button data-page="home" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
+  <button data-page="analysis"><span class="nav-icon" aria-hidden="true">▥</span><span>Analysis</span></button>
+  <button data-page="prediction"><span class="nav-icon" aria-hidden="true">◈</span><span>Forecast</span></button>
+  <button data-page="logger"><span class="nav-icon" aria-hidden="true">≡</span><span>Logger</span></button>
+</nav>
 <main>
 <section id="home" class="page active-page">
-  <div class="page-head"><h1>Live weather</h1><span class="status" id="sensor-status">Connecting</span></div>
+  <div class="page-head"><h1>Current weather</h1><span class="status" id="sensor-status">Connecting</span></div>
   <div class="comparison">
-    <article class="panel sensor-panel"><div class="card-top"><span class="label"><i></i> LOCAL STATION</span><span class="sensor-symbol">◉</span></div><div class="temperature" id="local-temp">—</div><span class="note" id="latest-time">Waiting for readings</span><div class="metrics"><div>Humidity<b id="local-humidity">—</b></div><div>Pressure<b id="local-pressure">—</b></div></div><p id="local-error" class="note warning" aria-live="polite"></p></article>
-    <article class="panel api-panel"><div class="card-top"><span class="label"><i></i> OPEN-METEO</span><span id="weather-symbol" class="weather-symbol">☁</span></div><div class="temperature" id="api-temp">—</div><span class="note" id="api-location">Select a place</span><div class="metrics"><div>Humidity<b id="api-humidity">—</b></div><div>Pressure<b id="api-pressure">—</b></div></div><p id="api-error" class="note" aria-live="polite"></p></article>
+    <article class="panel sensor-panel">
+      <div class="card-top"><span class="source-label"><i></i> LOCAL SENSORS</span><span class="source-tag">Arduino Mega</span></div>
+      <div class="reading-main"><div><div class="temperature" id="local-temp">—</div><span class="note" id="latest-time">Waiting for readings</span></div><div class="sensor-visual" aria-hidden="true"><div class="thermometer"><i></i></div></div></div>
+      <div class="metrics"><div><span>Humidity</span><b id="local-humidity">—</b></div><div><span>Pressure</span><b id="local-pressure">—</b></div></div>
+      <p id="local-error" class="note warning reading-error" aria-live="polite"></p>
+    </article>
+    <article class="panel api-panel">
+      <div class="card-top"><span class="source-label"><i></i> ONLINE WEATHER</span><span class="source-tag" id="api-state">Open-Meteo</span></div>
+      <div class="reading-main"><div><div class="temperature" id="api-temp">—</div><span class="note" id="api-location">Select a place</span></div><div class="weather-visual"><span id="weather-symbol" class="weather-symbol" aria-hidden="true">☁</span><span id="weather-description">—</span></div></div>
+      <div class="metrics"><div><span>Humidity</span><b id="api-humidity">—</b></div><div><span>Pressure</span><b id="api-pressure">—</b></div></div>
+      <p id="api-error" class="note reading-error" aria-live="polite"></p>
+    </article>
   </div>
-  <div class="sensor-strip"><div><span>Air quality</span><b id="air">—</b></div><div><span>Wind</span><b id="wind">—</b></div><div><span>Rainfall</span><b id="rain">—</b></div><div><span>UV index</span><b id="uv">—</b></div></div>
-  <article class="panel chart-panel"><div class="chart-head"><h2>Temperature trend</h2><small>Local · last 24 hours</small></div><canvas id="home-chart" aria-label="Hourly local temperature trend" role="img"></canvas></article>
+  <div class="sensor-strip home-metrics">
+    <div class="mini-metric"><span class="metric-icon air-icon" aria-hidden="true">≋</span><div><span>Air quality</span><b id="air">—</b></div></div>
+    <div class="mini-metric"><span class="metric-icon wind-icon" aria-hidden="true">↝</span><div><span>Wind</span><b id="wind">—</b></div></div>
+    <div class="mini-metric"><span class="metric-icon rain-icon" aria-hidden="true">☂</span><div><span>Rainfall</span><b id="rain">—</b></div></div>
+    <div class="mini-metric"><span class="metric-icon sun-icon" aria-hidden="true">☀</span><div><span>UV index</span><b id="uv">—</b></div></div>
+  </div>
+  <article class="panel chart-panel home-chart"><div class="chart-head"><h2>Temperature trend</h2><div class="chart-caption"><span class="legend-dot local"></span><small>Local · last 24 hours</small></div></div><canvas id="home-chart" aria-label="Hourly local temperature trend" role="img"></canvas></article>
 </section>
-<section id="analysis" class="page" hidden><div class="page-head"><h1>Sensor analytics</h1><select id="metric" aria-label="Measurement"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option><option value="air_quality">Air quality</option><option value="wind_speed">Wind speed</option><option value="rainfall">Rainfall</option><option value="uv_index">UV index</option></select></div><div class="sensor-strip"><div><span>Minimum</span><b id="min">—</b></div><div><span>Average</span><b id="avg">—</b></div><div><span>Maximum</span><b id="max">—</b></div><div><span>Hourly samples</span><b id="count">—</b></div></div><article class="panel chart-panel large"><div class="chart-head"><h2>Last 7 days</h2><small>Hourly sensor means</small></div><canvas id="analysis-chart" role="img" aria-label="Seven-day sensor history"></canvas></article><p class="note">Only available measurements are shown. Raw sensor air quality is not necessarily AQI.</p></section>
-<section id="prediction" class="page" hidden><div class="page-head"><div><h1>10-day forecast</h1><p class="note" id="forecast-location">Select an Open-Meteo location</p></div><div class="actions"><button id="train" class="secondary">Train LSTM</button><button id="run" class="primary">Run LSTM</button></div></div>
-<div class="segment" role="group" aria-label="Forecast source"><button id="api-tab" class="selected">Open-Meteo</button><button id="model-tab">Local LSTM</button></div>
-<div id="forecast-message" class="notice" aria-live="polite"></div>
-<article class="panel chart-panel forecast-chart"><div class="chart-head"><h2 id="forecast-heading">Daily temperature</h2><small id="forecast-legend">Open-Meteo · daily mean</small></div><canvas id="forecast-chart" role="img" aria-label="Ten-day forecast chart"></canvas></article>
-<article class="panel table-panel"><table><thead><tr><th>Date</th><th>Temp.</th><th>Humidity</th><th>Pressure</th><th id="last-header">Rain</th></tr></thead><tbody id="predictions"></tbody></table></article>
-<p id="evaluation" class="note"></p>
+<section id="analysis" class="page" hidden>
+  <div class="page-head"><div><h1>Sensor analytics</h1><p class="note">Recorded hourly averages</p></div><select id="metric" aria-label="Measurement"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option><option value="air_quality">Air quality</option><option value="wind_speed">Wind speed</option><option value="rainfall">Rainfall</option><option value="uv_index">UV index</option></select></div>
+  <div class="sensor-strip analytics-metrics"><div class="mini-metric"><div><span>Minimum</span><b id="min">—</b></div></div><div class="mini-metric"><div><span>Average</span><b id="avg">—</b></div></div><div class="mini-metric"><div><span>Maximum</span><b id="max">—</b></div></div><div class="mini-metric"><div><span>Hourly samples</span><b id="count">—</b></div></div></div>
+  <article class="panel chart-panel large"><div class="chart-head"><h2>Last 7 days</h2><div class="chart-caption"><span class="legend-dot local"></span><small>Local sensors</small></div></div><canvas id="analysis-chart" role="img" aria-label="Seven-day weather history"></canvas></article>
+  <p class="note">Missing values are not estimated. Raw air-quality readings are not necessarily AQI.</p>
 </section>
-<section id="logger" class="page" hidden><div class="page-head"><h1>Mega data logger</h1><span class="status" id="logger-status">Stopped</span></div>
-<article class="panel controls"><div class="control-group"><label for="serial-port">USB serial port</label><select id="serial-port"><option value="">Connect Arduino Mega</option></select></div><div class="control-group"><label for="baud">Baud rate</label><select id="baud"><option value="4800">4800</option><option value="9600" selected>9600</option><option value="19200">19200</option><option value="38400">38400</option><option value="57600">57600</option><option value="115200">115200</option><option value="230400">230400</option></select></div><button id="logger-toggle" class="primary">Start logging</button></article>
-<div class="sensor-strip logger-strip"><div><span>Rows saved this session</span><b id="rows-written">0</b></div><div><span>Last saved</span><b id="last-write">—</b></div><div><span>Last serial input</span><b id="last-raw">—</b></div></div>
-<p id="logger-error" class="notice" aria-live="polite">Connect the Mega by USB. Stop any other Arduino serial logger first.</p>
-<article class="panel monitor"><div class="chart-head"><h2>Serial monitor</h2><span class="note">Latest 40 lines</span></div><pre id="serial-raw">Waiting for Arduino output…</pre></article>
-<p class="note">CSV: <span id="csv-path">—</span> · Logging resumes after reboot when enabled.</p>
+<section id="prediction" class="page" hidden>
+  <div class="page-head forecast-head"><div><h1>10-day forecast</h1><p class="note" id="forecast-location">Select an Open-Meteo location</p></div><div class="actions"><button id="train" class="secondary">Train LSTM</button><button id="run" class="primary">Run LSTM</button></div></div>
+  <div class="forecast-controls"><div class="segment" role="group" aria-label="Forecast source"><button id="api-tab" class="selected" aria-pressed="true">Open-Meteo</button><button id="model-tab" aria-pressed="false">Local LSTM</button></div><select id="forecast-metric" aria-label="Forecast chart metric"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option></select></div>
+  <div id="forecast-message" class="notice" aria-live="polite"></div>
+  <article class="panel chart-panel forecast-chart"><div class="chart-head"><h2 id="forecast-heading">Daily temperature</h2><small id="forecast-legend">Open-Meteo · daily mean</small></div><canvas id="forecast-chart" role="img" aria-label="Ten-day forecast chart"></canvas></article>
+  <article class="panel table-panel"><table><thead><tr><th>Date</th><th>Temp.</th><th>Humidity</th><th>Pressure</th><th id="last-header">Rain</th></tr></thead><tbody id="predictions"></tbody></table></article>
+  <p id="evaluation" class="note"></p>
+</section>
+<section id="logger" class="page" hidden>
+  <div class="page-head"><div><h1>Data logger</h1><p class="note">Arduino Mega · local CSV storage</p></div><span class="status" id="logger-status">Stopped</span></div>
+  <article class="panel controls"><div class="control-group"><label for="serial-port">USB serial port</label><select id="serial-port"><option value="">Connect Arduino Mega</option></select></div><div class="control-group"><label for="baud">Baud rate</label><select id="baud"><option value="4800">4800</option><option value="9600" selected>9600</option><option value="19200">19200</option><option value="38400">38400</option><option value="57600">57600</option><option value="115200">115200</option><option value="230400">230400</option></select></div><button id="logger-toggle" class="primary">Start logging</button></article>
+  <div class="sensor-strip logger-strip"><div class="mini-metric"><div><span>Rows saved this session</span><b id="rows-written">0</b></div></div><div class="mini-metric"><div><span>Last saved</span><b id="last-write">—</b></div></div><div class="mini-metric"><div><span>Last serial input</span><b id="last-raw">—</b></div></div></div>
+  <p id="logger-error" class="notice" aria-live="polite">Connect the Mega by USB. Stop any other Arduino serial logger first.</p>
+  <article class="panel monitor"><div class="chart-head"><h2>Serial monitor</h2><span class="note">Latest 40 lines</span></div><pre id="serial-raw">Waiting for Arduino output…</pre></article>
+  <p class="note storage-path">CSV file: <span id="csv-path">—</span> · Logging resumes after reboot when enabled.</p>
 </section>
 </main>
-<nav aria-label="Main navigation"><button data-page="home" class="active"><span class="nav-icon">⌂</span>Home</button><button data-page="analysis"><span class="nav-icon">▥</span>Analysis</button><button data-page="prediction"><span class="nav-icon">✦</span>Forecast</button><button data-page="logger"><span class="nav-icon">≡</span>Logger</button></nav>
-<dialog id="place-dialog"><div class="dialog-header"><h2>Weather location</h2><div class="location-tools"><button id="keyboard-toggle" type="button" class="secondary" aria-expanded="true" aria-controls="touch-keyboard">Hide keyboard</button><button id="close-place" class="icon-button" aria-label="Close">×</button></div></div><form id="place-form"><input id="place-query" placeholder="Search city or place name" aria-label="Search place name" required minlength="2" maxlength="100" autocomplete="off" inputmode="none" spellcheck="false"><button type="submit" class="primary">Search</button></form><div id="touch-keyboard" class="touch-keyboard" role="group" aria-label="Location touch keyboard"></div><p id="place-message" class="note" aria-live="polite">Choose the location for Open-Meteo forecasts.</p><div id="place-results"></div></dialog>
-<dialog id="exit-dialog"><div class="dialog-header"><h2>Exit to desktop?</h2><button id="cancel-exit" class="icon-button" aria-label="Close">×</button></div><p class="note">WeatherCast will close. Sensor logging and the backend keep running. Tap WeatherCast in the desktop menu to reopen it.</p><div class="exit-actions"><button class="secondary" id="stay-button">Cancel</button><button class="primary" id="confirm-exit">Exit to desktop</button></div><p id="exit-message" class="note" aria-live="polite"></p></dialog>
-</body></html>
+<dialog id="place-dialog"><div class="dialog-header"><h2>Choose weather location</h2><div class="location-tools"><button id="keyboard-toggle" type="button" class="secondary" aria-expanded="true" aria-controls="touch-keyboard">Hide keyboard</button><button id="close-place" class="icon-button" aria-label="Close">×</button></div></div><form id="place-form"><input id="place-query" placeholder="City or place name" aria-label="Search place name" required minlength="2" maxlength="100" autocomplete="off" inputmode="none" spellcheck="false"><button type="submit" class="primary">Search</button></form><div id="touch-keyboard" class="touch-keyboard" role="group" aria-label="Location touch keyboard"></div><p id="place-message" class="note" aria-live="polite">Choose the location for Open-Meteo forecasts.</p><div id="place-results"></div></dialog>
+<dialog id="exit-dialog"><div class="dialog-header"><h2>Exit to desktop?</h2><button id="cancel-exit" class="icon-button" aria-label="Close">×</button></div><p class="note">The dashboard will close. Sensor logging and the backend keep running. Open Weather Forecasting from the desktop menu to return.</p><div class="exit-actions"><button class="secondary" id="stay-button">Cancel</button><button class="primary" id="confirm-exit">Exit to desktop</button></div><p id="exit-message" class="note" aria-live="polite"></p></dialog>
+</body>
+</html>

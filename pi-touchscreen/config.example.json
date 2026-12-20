@@ -1,6 +1,6 @@
 {
   "csv_path": "~/weather_data.csv",
-  "station_name": "WeatherCast station",
+  "station_name": "Local weather station",
   "timezone": "Asia/Kolkata",
   "latitude": null,
   "longitude": null,
