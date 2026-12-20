@@ -17,7 +17,7 @@ After=network.target
 [Service]
 Type=simple
 User=$(id -un)
-WorkingDirectory="$ROOT"
+WorkingDirectory=$ROOT
 ExecStart=/usr/bin/python3 "$ROOT/app.py"
 Restart=on-failure
 RestartSec=3
