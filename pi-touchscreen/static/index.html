@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherCast · Station</title><link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="brand"><div class="mark">☀</div><div><strong>WeatherCast</strong><small id="station">Local weather station</small></div></div><div class="right"><span id="sensor-status" class="status">Connecting</span><div id="clock"></div></div></header>
+<main>
+<section id="home" class="page">
+<div class="page-head"><h1>Current conditions</h1><span id="latest-time" class="note">Waiting for readings</span></div>
+<div class="comparison"><article class="panel"><div class="label">LOCAL SENSORS</div><div id="local-temp" class="temperature">—</div><div class="metrics"><div>Humidity<b id="local-humidity">—</b></div><div>Pressure<b id="local-pressure">—</b></div></div><p id="local-error" class="note"></p></article>
+<article class="panel api"><div class="label">OPEN-METEO · MODEL DATA</div><div id="api-temp" class="temperature">—</div><div class="metrics"><div>Humidity<b id="api-humidity">—</b></div><div>Pressure<b id="api-pressure">—</b></div></div><p id="api-error" class="note"></p></article></div>
+<div class="extra"><div>Air quality (sensor)<b id="air">—</b></div><div>Wind (sensor)<b id="wind">—</b></div><div>Rain / precipitation<b id="rain">—</b></div><div>UV index (sensor)<b id="uv">—</b></div></div>
+<div class="panel chart-panel"><div class="chart-head"><b>Temperature · last 24 hours</b><span class="note">Hourly sensor mean</span></div><canvas id="home-chart" role="img" aria-label="Recent sensor temperature chart"></canvas></div>
+</section>
+<section id="analysis" class="page hidden"><div class="page-head"><h1>Sensor analytics</h1><select id="metric" aria-label="Metric"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option><option value="air_quality">Air quality</option><option value="wind_speed">Wind speed</option><option value="rainfall">Precipitation</option><option value="uv_index">UV index</option></select></div>
+<div class="extra analysis"><div>Minimum<b id="min">—</b></div><div>Average<b id="avg">—</b></div><div>Maximum<b id="max">—</b></div><div>Hourly samples<b id="count">—</b></div></div><div class="panel chart-panel large"><div class="chart-head"><b>Last 7 days</b><span class="note">Local hourly averages</span></div><canvas id="analysis-chart" role="img" aria-label="Sensor history chart"></canvas></div><p class="note">Missing measurements are left blank. Air-quality sensor readings are not labelled AQI unless the logger provides calibrated AQI.</p></section>
+<section id="prediction" class="page hidden"><div class="page-head"><div><h1>LSTM prediction</h1><p class="note" id="model-state">Checking model</p></div><button id="run">Run prediction</button></div>
+<div id="forecast-message" class="notice">Run a forecast using the most recent completed hourly sensor history.</div>
+<div id="forecast-result" class="hidden"><div class="forecast-cards" id="predictions"></div><div class="panel chart-panel"><div class="chart-head"><b>Temperature forecast</b><span class="note">LSTM ● &nbsp; Open-Meteo ○</span></div><canvas id="forecast-chart" role="img" aria-label="Forecast comparison chart"></canvas></div><div class="panel evaluation"><b>Chronological holdout · temperature MAE</b><div id="evaluation"></div><p class="note">Experimental predictions, not official warnings. Compare with persistence before relying on the model.</p></div></div>
+</section>
+</main>
+<nav aria-label="Dashboard sections"><button data-page="home" class="active">⌂ <span>Home</span></button><button data-page="analysis">▥ <span>Analysis</span></button><button data-page="prediction">✦ <span>Prediction</span></button></nav>
+</body></html>
