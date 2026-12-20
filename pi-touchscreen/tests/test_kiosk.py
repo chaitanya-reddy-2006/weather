@@ -30,3 +30,21 @@ class KioskTests(unittest.TestCase):
             self.assertEqual(kiosk_pid(home,proc),107)
 
 if __name__=="__main__":unittest.main()
+
+class PsFallbackTests(unittest.TestCase):
+    def test_full_width_listing(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from kiosk import ps_candidates
+        uid=os.getuid();home=Path("/home/weather")
+        profile="/home/weather/.local/share/weathercast-kiosk-chromium"
+        result=SimpleNamespace(stdout=f"""
+1236 {uid} {uid} /usr/lib/chromium/chromium --force-renderer-accessibility --enable-gpu-rasterization --use-angle=gles --user-data-dir={profile} --kiosk --no-first-run --noerrdialogs http://127.0.0.1:5000
+1419 {uid} {uid} /usr/lib/chromium/chromium --type=zygote --user-data-dir={profile}
+2222 {uid} {uid} /usr/lib/chromium/chromium --kiosk https://example.com
+3333 {uid+1} {uid+1} /usr/lib/chromium/chromium --user-data-dir={profile}
+4444 {uid} {uid} /usr/bin/python3 /tmp/fake --user-data-dir={profile}
+""")
+        with patch("kiosk.subprocess.run",return_value=result) as call:
+            self.assertEqual(ps_candidates(home,5000),[(2,1236)])
+            self.assertIn("-ww",call.call_args.args[0])
