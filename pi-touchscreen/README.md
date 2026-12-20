@@ -70,3 +70,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 Synthetic local tests cover CSV/TSV, historical timestamps, parser/append behaviour, daily model and location search with mocked network, legacy hourly model and API routes. Hardware serial traffic, live network, fullscreen behavior and actual touchscreen interactions must be verified on the device.
+
+### Exit from touchscreen
+
+Tap **Exit** in the top bar, then **Exit to desktop**. The dedicated kiosk browser closes; the backend and enabled data logger continue to run. Reopen using the WeatherCast icon on the desktop or the Applications menu. The next reboot still opens WeatherCast automatically. Upgrading from the original kiosk launcher requires one reboot to enable this dedicated browser profile.

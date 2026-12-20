@@ -17,6 +17,7 @@ from data import snapshot,CORE,hourly,rows
 from lstm import predict,FEATURES,HORIZONS,LOOKBACK
 from daily_model import daily_records,recent_input,DAYS,LOOKBACK as DAILY_LOOKBACK
 from logger import Logger
+from kiosk import close_kiosk
 
 ROOT=Path(__file__).resolve().parent
 logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
@@ -197,6 +198,10 @@ def handler(station):
                     station.logger.configure(bool(body["enabled"]),str(body.get("device","")),int(body.get("baud",9600)))
                     return self.json(station.logger.status())
                 if path=="/api/train":station.train_daily();return self.json({"ok":True},202)
+                if path=="/api/exit-kiosk":
+                    if self.headers.get("Origin") != f"http://127.0.0.1:{station.c.get('port',5000)}":return self.json({"error":"Invalid origin"},403)
+                    close_kiosk()
+                    return self.json({"ok":True})
                 return self.json({"error":"Not found"},404)
             except (ValueError,KeyError,OSError,TypeError) as exc:return self.json({"error":str(exc)},409)
         def log_message(self,*args):pass
