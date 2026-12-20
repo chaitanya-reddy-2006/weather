@@ -1,0 +1,11 @@
+{
+  "csv_path": "~/weather_data.csv",
+  "station_name": "WeatherCast station",
+  "timezone": "Asia/Kolkata",
+  "latitude": null,
+  "longitude": null,
+  "sensor_poll_seconds": 10,
+  "api_poll_seconds": 300,
+  "stale_after_seconds": 120,
+  "port": 5000
+}
