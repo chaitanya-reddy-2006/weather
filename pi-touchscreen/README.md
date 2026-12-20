@@ -1,62 +1,67 @@
-# WeatherCast — Raspberry Pi touchscreen edition
+# WeatherCast AI — Pi touchscreen edition (v2)
 
-A local-only companion to the existing React / Supabase website. Runs on Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS Desktop (Labwc). No Supabase or Node.js required. Uses existing CSV logger (dashboard scans up to the latest 16 MiB of CSV on each refresh; training reads the full file); does not replace it or write sensor data. Open-Meteo requires internet, but local monitoring and LSTM inference work offline. Uses Python's built-in HTTP server and NumPy; the server listens only on localhost.
+Standalone local dashboard for Raspberry Pi 4/5 with Raspberry Pi OS Desktop (Labwc). No Supabase, no Node.js and no cloud storage. Local CSV data continues to be the source of truth.
 
-## Install
+## Upgrade an existing installation
 
-On the Pi, as the user who will log into the desktop (not root):
+```bash
+cd ~/weather-kiosk
+git pull origin pi-touchscreen
+cd pi-touchscreen
+bash install.sh
+sudo reboot
+```
+
+The installer retains config.json, CSV readings, hourly model.npz, daily model_daily.npz, and settings. It installs python3-serial and adds your desktop user to dialout for access to serial devices. The app's service starts on boot, and the desktop kiosk opens after auto-login. It binds only to localhost.
+
+## First installation
 
 ```bash
 git clone -b pi-touchscreen https://github.com/chaitanya-reddy-2006/weather.git ~/weather-kiosk
 cd ~/weather-kiosk/pi-touchscreen
 cp config.example.json config.json
 nano config.json
-```
-
-Set the absolute or home-relative path to your existing CSV file. Enter your weather station latitude/longitude as decimal numbers, not strings. Leave either null if you do not want Open-Meteo. Set time zone to the timezone used by CSV timestamps without offsets. Default Asia/Kolkata. Ensure your logger starts separately and writes complete rows.
-
-Expected CSV header example (additional fields allowed):
-
-```csv
-timestamp,temperature,humidity,pressure,air_quality,wind_speed,precipitation,uv_index
-```
-
-Use ISO 8601 timestamps (e.g. 2026-12-20T10:30:00+05:30). Also accepts the existing website's temperature_c, humidity_percent, pressure_hpa, wind_speed_kmh and rainfall_mm names. Pressure must be in hPa, temperature Celsius, humidity percent. Raw rain ADC values are not treated as millimetres. Wind and air quality are displayed without assumed units/calibration.
-
-```bash
 bash install.sh
 sudo raspi-config
 ```
 
-In raspi-config select desktop auto-login under boot / auto-login, and optionally enable the on-screen keyboard. Then reboot with `sudo reboot`. Kiosk waits until the local backend is available. For display setup, use Raspberry Pi OS Desktop's Display settings. The Labwc autostart entry is only appropriate for Labwc sessions. If using another compositor, configure its desktop launcher instead.
+Set csv_path to your existing CSV, station_name, and the timezone used for historical timestamps without offsets (default Asia/Kolkata). Do not overwrite your existing readings. Latitude/longitude in config are optional; you can select an Open-Meteo location from the touchscreen. Enable Desktop Auto-login and, optionally, the on-screen keyboard in raspi-config, then reboot.
 
-The service can be tested before reboot:
+## Four touchscreen pages
+
+- **Home:** local live sensor readings, selected Open-Meteo conditions, air quality/wind/rainfall/UV, hourly trend, data freshness.
+- **Analysis:** 7-day hourly averages, selectable metrics, min/mean/max and sample count.
+- **Forecast:** select a city with the top bar's location search. Open-Meteo displays 10 days independently of the local AI model; the location selection persists through reboot. Select Local LSTM or tap Run LSTM to see the station's 10-day daily temperature/humidity/pressure means. A remote city is not a substitute for local sensor data; comparisons are explicitly labelled. The API uses model-based weather conditions and internet, not local sensor observations.
+- **Logger:** connect Mega USB, choose the detected serial port, choose baud, tap Start logging. View incoming raw lines and number of complete rows saved. Stop before changing baud/port. If no data is readable, try 9600 and 115200 or check the Arduino sketch's Serial.begin(...) value. The logger resumes on reboot when enabled.
+
+**Important:** stop any external Mega serial logger before using the built-in one; only one process should own the port/CSV. No Arduino firmware is modified. The exact serial format is not yet verified: the parser accepts JSON lines using known keys, CSV/TSV matching the header below or its headerless eight/nine-column order, and common labelled key:value blocks. Complete temperature/humidity/pressure are required; other fields are stored when present, never invented. On malformed or unsupported output examine the monitor and share a complete raw reading block to customise the parser. For common labelled blocks, a separator, next temperature line or idle boundary closes the block. The app timestamps received readings with the Pi clock.
+
+Existing CSV headers are preserved, including aliases. New CSVs use:
+```csv
+timestamp,temperature_c,humidity_percent,pressure_hpa,wind_speed_kmh,rainfall_mm,air_quality,uv_index,weather_status
+```
+Existing ISO timestamps and US-style spreadsheet timestamps such as 3/29/2026 20:07 work, comma or tab-delimited. In spreadsheets ######## may simply be a narrow date column; actual literal ######## is invalid. Raw rain ADC is not converted to measured rainfall. Units must match your schema and sensor firmware. Incompatible headers cause a logger error rather than replacing the file. The CSV is append-only.
+
+## 10-day LSTM
+
+The old hourly model is retained separately; a new model must be trained. On Forecast tap Train LSTM, or train through SSH (Pi or laptop with Python 3.10+ and NumPy):
+```bash
+python3 train_daily.py --csv /absolute/path/to/weather_data.csv --timezone Asia/Kolkata --epochs 100
+```
+Training aggregates local readings to hourly means and then daily means, requiring at least 18 distinct valid hours per core variable per day. Uses seven consecutive completed days of temperature, humidity and pressure to predict the next ten calendar-day means directly. Only consecutive complete histories are used; several months or more of continuous readings are recommended. A chronological holdout is purged so no training target overlaps holdout origins; scaling is fitted on training inputs only. Metrics are real holdout MAE/RMSE and persistence baseline MAE. A limited dataset may be rejected; Open-Meteo remains available without training.
+
+Training writes model_daily.npz atomically. Train on a laptop if desired and copy the privately stored weights into this directory. Run LSTM uses the most recent seven complete days ending yesterday. The model does not predict rain, UV, wind or AQI. Forecasts are experimental and selected API place may be different from the real station.
+
+## Diagnose startup / data
+
 ```bash
 systemctl status weathercast-local
 journalctl -u weathercast-local -n 50 --no-pager
 curl http://127.0.0.1:5000/api/snapshot
+ls /dev/ttyACM* /dev/ttyUSB* 2>/dev/null
 ```
 
-## Train a real LSTM
-
-Collect several days (ideally weeks or months) of continuous hourly coverage. The script aggregates CSV readings to hourly means. It requires 24 consecutive hours of complete temperature, humidity and pressure, and direct targets at 1, 6 and 24 hours. A CSV with sparse data or short history is rejected rather than fabricating values. The newest input must be recent for inference. Prediction times identify hourly averages, not instantaneous weather.
-
-On the Pi or laptop, use Python 3.10+ with NumPy. On Windows install NumPy with `py -m pip install numpy` and use `py` in place of `python3`. On Linux:
-```bash
-python3 train_model.py --csv /absolute/path/to/weather_data.csv --epochs 100
-```
-
-Training fits a small 16-unit NumPy LSTM with backpropagation through time, using a chronological holdout (training targets before holdout origins), train-only scaling, and direct multi-horizon regression. It reports MAE/RMSE and persistence baseline MAE per target/horizon, not made-up accuracy. Save `model.npz` in this directory (copy from laptop if training there); tap **Prediction → Run prediction**. The dashboard loads it when requested, no retraining on power-up. Forecasts are experimental; insufficient data disables predictions and stale inputs are rejected. Model predicts three core variables; wind, rain, air quality, UV are monitored but not predicted. Training and model files stay local. Do not commit private sensor logs or config.
-
-## Screens
-
-- Home: current CSV reading and current Open-Meteo model conditions at the configured station location, other sensor values, hourly temperature graph, stale/error states.
-- Analysis: variable selection, 7-day hourly chart and min/mean/max of available hourly averages.
-- Prediction: explicitly run the saved LSTM, show 1/6/24-hour temperature/humidity/pressure, compare temperatures against Open-Meteo and show temperature holdout MAE vs persistence. Offline mode may display cached Open-Meteo data marked stale.
-
-## Stop kiosk or service
-
-SSH in and remove the block between WEATHERCAST_KIOSK and END_WEATHERCAST_KIOSK in `~/.config/labwc/autostart`. Reboot or close the Chromium kiosk window with Alt-F4. To stop only backend: `sudo systemctl disable --now weathercast-local`. Existing CSV logger is independent. Use a stable power supply; back up your CSV and trained model before moving to Pi 5. Re-run install on Pi 5 and restore local configuration, CSV and model.
+The setup targets Raspberry Pi OS Labwc: to stop kiosk startup remove WEATHERCAST_KIOSK block from ~/.config/labwc/autostart. To stop service run sudo systemctl disable --now weathercast-local. Stop logger before migration to Pi 5; copy CSV, local config, location/serial settings and model separately, then reinstall. Do not commit private readings/model files.
 
 ## Tests
 
@@ -64,4 +69,4 @@ SSH in and remove the block between WEATHERCAST_KIOSK and END_WEATHERCAST_KIOSK 
 python3 -m unittest discover -s tests -v
 ```
 
-Tests exercise CSV parsing, gaps, LSTM gradients, holdout window creation and API routes. Physical touch, sensor logger, performance on your Pi and live weather require on-device verification.
+Synthetic local tests cover CSV/TSV, historical timestamps, parser/append behaviour, daily model and location search with mocked network, legacy hourly model and API routes. Hardware serial traffic, live network, fullscreen behavior and actual touchscreen interactions must be verified on the device.

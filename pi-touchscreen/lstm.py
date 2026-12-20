@@ -19,11 +19,11 @@ def windows(history):
             x.append(a); y.append(b); t.append(history[i]["t"]); end.append(seq[-1]["t"])
     return np.array(x), np.array(y), np.array(t), np.array(end)
 
-def init(rng, hidden=16):
+def init(rng, hidden=16, output_count=len(HORIZONS)*len(FEATURES)):
     d = len(FEATURES)
     p = {"W": rng.normal(0, (d+hidden)**-.5, (d+hidden, 4*hidden)),
-         "b": np.zeros(4*hidden), "V": rng.normal(0, hidden**-.5, (hidden,len(HORIZONS)*d)),
-         "a": np.zeros(len(HORIZONS)*d)}
+         "b": np.zeros(4*hidden), "V": rng.normal(0, hidden**-.5, (hidden,output_count)),
+         "a": np.zeros(output_count)}
     p["b"][hidden:2*hidden] = 1 # forget bias
     return p
 
@@ -61,7 +61,7 @@ def grad(p, x, y):
     return {k:v*min(1,1/(norm+1e-9)) for k,v in grads.items()}
 
 def train(x, y, epochs=100, seed=42):
-    rng = np.random.default_rng(seed); p=init(rng)
+    rng = np.random.default_rng(seed); p=init(rng, output_count=int(np.prod(y.shape[1:])))
     m={k:np.zeros_like(v) for k,v in p.items()}; v={k:np.zeros_like(a) for k,a in p.items()}; step=0
     y=y.reshape(len(y),-1)
     for epoch in range(epochs):
@@ -76,4 +76,4 @@ def train(x, y, epochs=100, seed=42):
     return p
 
 def predict(p, x, mean, scale):
-    return forward(p,(x-mean)/scale).reshape(-1,len(HORIZONS),len(FEATURES))*scale+mean
+    return forward(p,(x-mean)/scale).reshape(-1,p["V"].shape[1]//len(FEATURES),len(FEATURES))*scale+mean

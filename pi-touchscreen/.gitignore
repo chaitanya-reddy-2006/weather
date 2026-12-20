@@ -2,3 +2,7 @@ config.json
 model.npz
 *.csv
 __pycache__/
+model_daily.npz
+model_daily.tmp.npz
+location.json
+logger_state.json

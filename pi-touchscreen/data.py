@@ -29,11 +29,15 @@ def stamp(value, zone):
         t = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
         return int((t if t.tzinfo else t.replace(tzinfo=zone)).timestamp())
     except (ValueError, AttributeError, TypeError):
+        for fmt in ("%m/%d/%Y %H:%M:%S","%m/%d/%Y %H:%M","%Y/%m/%d %H:%M:%S"):
+            try: return int(datetime.strptime(value.strip(),fmt).replace(tzinfo=zone).timestamp())
+            except (ValueError, AttributeError, TypeError): pass
         return None
 
 def rows(path, tz="Asia/Kolkata", tail_bytes=None):
     zone = ZoneInfo(tz)
     with Path(path).expanduser().open("rb") as f:
+        head=f.readline(); delimiter="\t" if b"\t" in head else ","; f.seek(0)
         if tail_bytes:
             header = f.readline()
             start = f.tell()
@@ -47,7 +51,7 @@ def rows(path, tz="Asia/Kolkata", tail_bytes=None):
             source = io.StringIO((header+body).decode("utf-8-sig",errors="replace"))
         else:
             source = io.TextIOWrapper(f,encoding="utf-8-sig",newline="")
-        for raw in csv.DictReader(source):
+        for raw in csv.DictReader(source,delimiter=delimiter):
             row = {str(k).strip().lower(): v for k, v in raw.items() if k is not None}
             t = stamp(row.get("timestamp") or row.get("recorded_at") or row.get("time"), zone)
             if t is None:
