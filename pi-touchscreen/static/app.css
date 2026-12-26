@@ -152,3 +152,29 @@ input{min-width:0;min-height:44px;padding:10px 12px;background:#091b2d;border:1p
 .table-panel:focus-visible{outline:2px solid var(--accent)}
 .touch-check{display:grid;gap:6px;margin:12px 0}
 .touch-check button{justify-self:start;min-height:44px;touch-action:manipulation}
+/* Keep the horizontal forecast rail inside the touchscreen viewport. */
+.page{grid-template-columns:minmax(0,1fr)}
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.trend-tile{min-width:0;text-align:left;display:grid;gap:5px;border:1px solid #304760;background:linear-gradient(155deg,#19324b,#0f2035);border-radius:13px;padding:11px}
+.trend-tile[aria-pressed=true]{border-color:currentColor}
+.trend-tile span{font-size:12px;font-weight:600}
+.trend-tile b{color:#edf6ff;font-size:12px;font-variant-numeric:tabular-nums}
+.trend-tile canvas{height:42px;width:100%}
+.trend-tile{grid-template-columns:minmax(0,1fr)}
+#hour-map{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:10px}
+#hour-map span{height:14px;border-radius:3px;background:#35455b}
+#day-strip{display:flex;gap:7px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+#day-strip:empty{display:none}
+#day-strip>div{flex:1 0 108px;border-radius:13px;border:1px solid #304a65;display:grid;text-align:center;gap:4px;background:linear-gradient(#1b3955,#102339);padding:9px 4px;scroll-snap-align:start}
+#day-strip span{font-size:25px;color:#ffd590}
+#day-strip b{font-size:14px}
+.api-panel{background:radial-gradient(ellipse at 87% 42%,#739fcb66,transparent 44%),linear-gradient(135deg,#215a90,#193454)}
+.sensor-panel{background:radial-gradient(ellipse at 90% 45%,#3a9e9166,transparent 45%),linear-gradient(135deg,#164a51,#112a40)}
+.weather-symbol{filter:drop-shadow(0 2px 8px #fff2bf66)}
+@media(max-width:600px){.trend-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.api-panel:before,.sensor-panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent,#091f33a8);clip-path:polygon(0 62%,18% 45%,35% 63%,53% 32%,66% 54%,80% 39%,100% 61%,100% 100%,0 100%)}
+.api-panel>*,.sensor-panel>*{position:relative}
+.api-panel:after{content:"";pointer-events:none;position:absolute;top:30%;left:45%;width:25%;height:3px;background:#fff2;box-shadow:22px 8px 0 #fff1,-12px 17px 0 #fff1;border-radius:100%}
+.trend-tile canvas{min-width:0}
+#day-strip>div{scroll-snap-align:start}
+#hour-map:has(>span:only-child){display:block}

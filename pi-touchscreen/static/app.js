@@ -32,7 +32,7 @@ function chart(canvas,series,units,formatter=localDate){
  c.textAlign="right";
  for(let i=0;i<3;i++){
    const y=ymin+i*(ymax-ymin)/2;c.strokeStyle="#2b435e";c.lineWidth=1;c.beginPath();c.moveTo(pad.l,Y(y));c.lineTo(w-pad.r,Y(y));c.stroke();
-   c.fillStyle="#a9bbd0";c.fillText(y.toFixed(1),pad.l-5,Y(y)+3)
+   c.fillStyle="#a9bbd0";c.fillText(y.toFixed(ymax-ymin<.5?3:1),pad.l-5,Y(y)+3)
  }
  c.textAlign="left";c.fillText(units.trim(),2,9);
  c.fillText(formatter(xmin),pad.l,h-3);c.textAlign="right";c.fillText(formatter(xmax),w-pad.r,h-3);c.textAlign="left";
@@ -60,11 +60,68 @@ function renderHome(){
  put("station",stationName(current.station));put("location-name",p.latitude!=null?p.name:"Select place");put("api-location",p.latitude!=null?p.name:"Choose an Open-Meteo location");
  status("sensor-status",current.sensor_stale?"Sensor readings stale":"Sensors live",!current.sensor_stale);put("latest-time",l.t?"Updated "+localDate(l.t):"Waiting for readings");
  for(const [prefix,r] of [["local",l],["api",a]]){put(prefix+"-temp",fmt(r.temperature,"°C"));put(prefix+"-humidity",fmt(r.humidity,"%"));put(prefix+"-pressure",fmt(r.pressure," hPa"))}
- put("weather-symbol",weatherIcon(a.weather_code));put("weather-description",weatherDescription(a.weather_code));put("api-state",!current.weather.current?"Open-Meteo · offline":current.weather_stale?"Open-Meteo · cached":"Open-Meteo · live");put("local-error",current.local.error||(current.sensor_stale?"Check Mega logger":""));put("api-error",current.weather.error||(current.weather_stale?"Cached model data":"Model update "+localDate(a.t)));
- put("air",fmt(l.air_quality));put("wind",fmt(l.wind_speed," km/h"));put("rain",fmt(l.rainfall," mm"));put("uv",fmt(l.uv_index));
+ $("weather-symbol").className="weather-symbol";put("weather-symbol",weatherIcon(a.weather_code));put("weather-description",weatherDescription(a.weather_code));put("api-state",!current.weather.current?"Open-Meteo · offline":current.weather_stale?"Open-Meteo · cached":"Open-Meteo · live");put("local-error",current.local.error||(current.sensor_stale?"Check Mega logger":""));put("api-error",current.weather.error||(current.weather_stale?"Cached model data":"Model update "+localDate(a.t)));
+ put("air",fmt(l.air_quality));put("wind",fmt(l.wind_speed," km/h"));put("rain",reading("rainfall",l.rainfall));put("uv",fmt(l.uv_index));
  chart($("home-chart"),[{points:current.local.history.slice(-24).map(r=>({t:r.t,v:r.temperature})),color:"#90e5cc",maxGap:3600}],"°C");
 }
-function renderAnalysis(){if(!current)return;const k=$("metric").value,p=current.local.history.map(r=>({t:r.t,v:r[k]})),v=p.filter(r=>valid(r.v)).map(r=>r.v),u=unit[k];put("min",v.length?fmt(Math.min(...v),u):"—");put("avg",v.length?fmt(v.reduce((a,b)=>a+b,0)/v.length,u):"—");put("max",v.length?fmt(Math.max(...v),u):"—");put("count",String(v.length));chart($("analysis-chart"),[{points:p,color:"#90e5cc",maxGap:3600}],u)}
+const metrics={
+ temperature:["Temperature","#ffb778"],humidity:["Humidity","#64d6ff"],pressure:["Pressure","#bca6ff"],
+ wind_speed:["Wind speed","#6ee1c0"],rainfall:["Rainfall","#709fff"],air_quality:["Air quality","#e6ca80"],uv_index:["UV index","#ffc36d"]
+};
+const reading=(k,v)=>fmt(v,unit[k],k==="rainfall"?3:1);
+function smallCharts(container,rows,select,mode){
+ const root=$(container),keys=Object.keys(metrics).filter(k=>mode!=="api"||k!=="air_quality");
+ root.replaceChildren();
+ for(const k of keys){
+  const [label,color]=metrics[k],button=document.createElement("button"),title=document.createElement("span"),value=document.createElement("b"),plot=document.createElement("canvas");
+  button.className="trend-tile";button.style.color=color;title.textContent=label;
+  button.setAttribute("aria-pressed",String($(select).value===k));
+  const vals=rows.map(r=>r[k]),good=vals.filter(valid);
+  value.textContent=good.length?reading(k,Math.min(...good))+" – "+reading(k,Math.max(...good)):"No readings";
+  button.append(title,value,plot);root.append(button);
+  button.addEventListener("click",()=>{const picker=$(select);picker.value=k;picker.dispatchEvent(new Event("change"));picker.scrollIntoView({block:"center"})});
+  if(!plot.clientWidth||!good.length)continue;
+  const w=plot.width=plot.clientWidth*2,h=plot.height=plot.clientHeight*2,c=plot.getContext("2d");
+  const bars=k==="rainfall"||k==="uv_index",lo=bars?0:Math.min(...good),hi=Math.max(...good);
+  const step=w/vals.length;
+  c.fillStyle=c.strokeStyle=color;c.lineWidth=3;c.lineJoin="round";c.beginPath();
+  vals.forEach((v,i)=>{
+   if(!valid(v))return;
+   const x=(i+.5)*step,y=hi===lo?(bars?h-2:h/2):h-4-(v-lo)/(hi-lo)*(h-8);
+   if(bars){c.fillRect(x-step*.34,y,Math.max(1,step*.68),h-y);return}
+   if(!valid(vals[i-1])||(mode==="history"&&rows[i].t-rows[i-1].t>3600))c.moveTo(x,y);else c.lineTo(x,y);
+   c.fillRect(x-2,y-2,4,4)
+  });c.stroke()
+ }
+}
+function forecastDays(data,model,field){
+ const root=$("day-strip");const pos=root.scrollLeft;root.replaceChildren();
+ for(const d of data){
+  const r=model?d.values:d,card=document.createElement("div");
+  const condition=model?r.weather_status:weatherDescription(r.weather_code);
+  const icon=model?({"Rain indicated":"☂",Hot:"☀",Humid:"♒",Dry:"☼",Moderate:"◐"}[condition]||"—"):weatherIcon(r.weather_code);
+  for(const [tag,v] of [["small",dayText(d.date)],["span",icon],["b",reading(field,r[field])],["small",condition]]){
+   const el=document.createElement(tag);el.textContent=v;card.append(el)
+  }
+  root.append(card)
+ }
+ root.scrollLeft=pos
+}
+function hourlyMap(history,k){
+ const root=$("hour-map");root.replaceChildren();
+ if(!history.length){root.textContent="";return}
+ const vals=history.map(r=>r[k]).filter(valid);
+ if(!vals.length){const empty=document.createElement("span");empty.textContent="Waiting for hourly readings";root.append(empty);return}
+ const min=Math.min(...vals),max=Math.max(...vals),byTime=new Map(history.map(r=>[r.t,r[k]])),last=history.at(-1).t;
+ for(let i=167;i>=0;i--){
+  const t=last-i*3600,v=byTime.get(t),cell=document.createElement("span");
+  cell.title=localDate(t)+" · "+reading(k,v);
+  if(valid(v)){cell.style.background=metrics[k][1];cell.style.opacity=max===min ? .7 : .2+.8*(v-min)/(max-min)}
+  root.append(cell)
+ }
+}
+
+function renderAnalysis(){if(!current)return;const k=$("metric").value,p=current.local.history.map(r=>({t:r.t,v:r[k]})),v=p.filter(r=>valid(r.v)).map(r=>r.v),u=unit[k];put("min",v.length?reading(k,Math.min(...v)):"—");put("avg",v.length?reading(k,v.reduce((a,b)=>a+b,0)/v.length):"—");put("max",v.length?reading(k,Math.max(...v)):"—");put("count",String(v.length));chart($("analysis-chart"),[{points:p,color:metrics[k][1],maxGap:3600}],u);hourlyMap(current.local.history,k);smallCharts("sensor-trends",current.local.history,"metric","history")}
 function setSource(s){source=s;for(const [id,active] of [["api-tab",s==="api"],["model-tab",s==="model"]]){$(id).classList.toggle("selected",active);$(id).setAttribute("aria-pressed",String(active))}renderForecast()}
 function renderForecast(){
  if(!current)return;const loc=current.location?.name||"No place selected",t=current.training||{};
@@ -86,12 +143,13 @@ function renderForecast(){
  const data=model?(forecast?.predictions||[]):api;
  for(const d of data){
    const tr=document.createElement("tr"),r=model?d.values:d;
-   for(const v of [dayText(d.date),fmt(r.temperature,"°C"),fmt(r.humidity,"%"),fmt(r.pressure," hPa"),fmt(r.wind_speed," km/h"),fmt(r.rainfall," mm"),fmt(r.air_quality),fmt(r.uv_index),model?(r.weather_status||"—"):weatherDescription(r.weather_code)]){
+   for(const v of [dayText(d.date),fmt(r.temperature,"°C"),fmt(r.humidity,"%"),fmt(r.pressure," hPa"),fmt(r.wind_speed," km/h"),reading("rainfall",r.rainfall),fmt(r.air_quality),fmt(r.uv_index),model?(r.weather_status||"—"):weatherDescription(r.weather_code)]){
      const td=document.createElement("td");td.textContent=v;tr.append(td);
    }
    root.append(tr);
  }
  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent=model?"No local LSTM forecast yet.":"No Open-Meteo forecast yet. Search for a place.";tr.append(td);root.append(tr)}
+ forecastDays(data,model,field);smallCharts("forecast-trends",data.map(d=>model?d.values:d),"forecast-metric",source);
  const points=data.map(d=>({t:dayNum(d.date),v:(model?d.values:d)[field]})),series=[{points,color:model?"#90e5cc":"#8bc5ff"}];
  if(model&&forecast&&comparable)series.push({points:data.map(d=>({t:dayNum(d.date),v:apiByDate.get(d.date)?.[field]})),color:"#8bc5ff",dash:[4,3]});
  chart($("forecast-chart"),series,unit[field]||"",t=>dayText(new Date(t*1000).toISOString().slice(0,10)));

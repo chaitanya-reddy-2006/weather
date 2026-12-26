@@ -50,6 +50,8 @@
   <div class="page-head"><div><h1>Sensor analytics</h1><p class="note">Recorded hourly averages</p></div><select id="metric" aria-label="Measurement"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option><option value="air_quality">Air quality</option><option value="wind_speed">Wind speed</option><option value="rainfall">Rainfall</option><option value="uv_index">UV index</option></select></div>
   <div class="sensor-strip analytics-metrics"><div class="mini-metric"><div><span>Minimum</span><b id="min">—</b></div></div><div class="mini-metric"><div><span>Average</span><b id="avg">—</b></div></div><div class="mini-metric"><div><span>Maximum</span><b id="max">—</b></div></div><div class="mini-metric"><div><span>Hourly samples</span><b id="count">—</b></div></div></div>
   <article class="panel chart-panel large"><div class="chart-head"><h2>Last 7 days</h2><div class="chart-caption"><span class="legend-dot local"></span><small>Local sensors</small></div></div><canvas id="analysis-chart" role="img" aria-label="Seven-day weather history"></canvas></article>
+  <article class="panel"><h2>Hourly intensity</h2><p class="note">Last 168 hours · each row spans 24 hours · brighter means higher · grey means missing</p><div id="hour-map"></div></article>
+  <h2>Sensor ranges · tap a chart to explore</h2><div class="trend-grid" id="sensor-trends"></div>
   <p class="note">Missing values are not estimated. Raw air-quality readings are not necessarily AQI.</p>
 </section>
 <section id="prediction" class="page" hidden>
@@ -57,6 +59,8 @@
   <div class="forecast-controls"><div class="segment" role="group" aria-label="Forecast source"><button id="api-tab" class="selected" aria-pressed="true">Open-Meteo</button><button id="model-tab" aria-pressed="false">Local LSTM</button></div><select id="forecast-metric" aria-label="Forecast chart metric"><option value="temperature">Temperature</option><option value="humidity">Humidity</option><option value="pressure">Pressure</option><option value="wind_speed">Wind speed</option><option value="rainfall">Rainfall</option><option value="air_quality">Air quality (local)</option><option value="uv_index">UV index</option></select></div>
   <div id="forecast-message" class="notice" aria-live="polite"></div>
   <article class="panel chart-panel forecast-chart"><div class="chart-head"><h2 id="forecast-heading">Daily temperature</h2><small id="forecast-legend">Open-Meteo · daily mean</small></div><canvas id="forecast-chart" role="img" aria-label="Ten-day forecast chart"></canvas></article>
+  <div id="day-strip" aria-label="Daily weather and selected measurement"></div>
+  <h2>Forecast ranges · tap a chart to explore</h2><div class="trend-grid" id="forecast-trends"></div>
   <article class="panel table-panel" role="region" aria-label="Ten day forecast table" tabindex="0"><table><thead><tr><th>Date</th><th>Temp.</th><th>Humidity</th><th>Pressure</th><th>Wind avg.</th><th id="rain-header">Rain total</th><th>Air quality</th><th>UV peak</th><th>Status</th></tr></thead><tbody id="predictions"></tbody></table></article>
   <p id="forecast-units" class="note">Swipe the table to see all parameters.</p>
   <p id="evaluation" class="note"></p>
