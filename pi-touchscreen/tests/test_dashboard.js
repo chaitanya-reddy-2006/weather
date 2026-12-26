@@ -23,6 +23,7 @@ vm.createContext(sandbox);vm.runInContext(fs.readFileSync(require("node:path").j
  assert.equal(elements["local-temp"].textContent,"30.8°C");
  assert.equal(elements["station"].textContent,"Local weather station");
  assert.equal(elements["weather-description"].textContent,"Partly cloudy");
+ assert.equal(elements.sky.dataset.scene,"cloud");assert.equal(sandbox.sceneFor(95),"storm");assert.equal(sandbox.sceneFor(71),"snow");assert.equal(sandbox.sceneFor(null),"idle");elements.motion.events.click();assert.equal(elements.stage.dataset.motion,"off");
  assert.equal(elements["api-state"].textContent,"Open-Meteo · live");
  nav[1].events.click();
  assert.equal(elements["sensor-trends"].children.length,7);

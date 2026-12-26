@@ -40,7 +40,7 @@ def weather_for(place):
     if lat is None or lon is None:raise ValueError("Search and select a weather location.")
     if not (-90<=float(lat)<=90 and -180<=float(lon)<=180):raise ValueError("Invalid station coordinates.")
     raw=fetch("https://api.open-meteo.com/v1/forecast",{"latitude":lat,"longitude":lon,"timezone":place.get("timezone") or "auto",
-        "current":"temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,weather_code",
+        "current":"temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,weather_code,is_day",
         "hourly":"relative_humidity_2m,surface_pressure,wind_speed_10m","daily":"temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,uv_index_max",
         "forecast_days":10,"wind_speed_unit":"kmh"})
     current=raw["current"]
@@ -60,7 +60,7 @@ def weather_for(place):
         for k in ("humidity","pressure","wind_speed"):
             a=byday.get(day,{}).get(k,[]);item[k]=sum(a)/len(a) if a else None
         forecast.append(item)
-    return {"current":{"t":now,"temperature":current.get("temperature_2m"),"humidity":current.get("relative_humidity_2m"),"pressure":current.get("surface_pressure"),"wind_speed":current.get("wind_speed_10m"),"rainfall":current.get("precipitation"),"weather_code":current.get("weather_code")},
+    return {"current":{"t":now,"is_day":current.get("is_day"),"temperature":current.get("temperature_2m"),"humidity":current.get("relative_humidity_2m"),"pressure":current.get("surface_pressure"),"wind_speed":current.get("wind_speed_10m"),"rainfall":current.get("precipitation"),"weather_code":current.get("weather_code")},
         "daily":forecast,"error":None,"fetched_at":time.time()}
 
 class Station:

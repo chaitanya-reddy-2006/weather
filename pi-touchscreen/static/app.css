@@ -178,3 +178,35 @@ input{min-width:0;min-height:44px;padding:10px 12px;background:#091b2d;border:1p
 .trend-tile canvas{min-width:0}
 #day-strip>div{scroll-snap-align:start}
 #hour-map:has(>span:only-child){display:block}
+/* Layered sky confined to the online card. No input interception or remote assets. */
+.api-panel{isolation:isolate}
+.api-panel:before,.api-panel:after{display:none}
+#sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:linear-gradient(158deg,#184478 15%,#538bc0 62%,#e9b8a2);--haze:.56}
+#sky[data-light=night]{background:radial-gradient(ellipse at 67% 35%,#35487d,#111f44 75%)}
+#sky[data-scene=idle]{background:linear-gradient(140deg,#1c4568,#376394)}
+#sky[data-scene=clear]{--haze:.18}
+#sky[data-scene=fog]{--haze:.96}
+#sky:is([data-scene=rain],[data-scene=storm]){background:linear-gradient(140deg,#142a4b,#515d85 65%,#96b2c1)}
+#sky i,#sky:after{position:absolute;display:block}
+#sky:after{content:"";inset:0;background:linear-gradient(90deg,#0c244dda,transparent 79%),linear-gradient(#09182d70,transparent 32%,#091b37e8 86%)}
+.orb{top:24%;left:61%;width:39px;height:39px;border-radius:50%;background:#fff6cc;box-shadow:0 0 16px 5px #ffda86ad,0 0 55px 20px #ffab5480}
+[data-light=night] .orb{background:#e0edff;box-shadow:0 0 30px #bbdafa,inset -8px -5px 0 #b3c7ef}
+#sky:not([data-scene=clear]):not([data-scene=cloud]) .orb{display:none}
+.mist{inset:3% -25% 20%;opacity:var(--haze);background:radial-gradient(ellipse 25% 15% at 33% 40%,#ebf5ff,transparent),radial-gradient(ellipse 33% 19% at 68% 48%,#d7ebff,transparent),radial-gradient(ellipse 30% 12% at 86% 28%,#d9e8fa,transparent)}
+.ridge{inset:40% -6% 0;background:linear-gradient(125deg,#6386aa,#254e7b);clip-path:polygon(0 35%,12% 14%,26% 42%,41% 26%,54% 50%,69% 12%,75% 23%,82% 5%,100% 37%,100% 100%,0 100%)}
+.ridge.near{inset:53% -10% 0;background:#173452;transform:scaleX(-1)}
+.fall{inset:-60px 0 0;opacity:.55}
+[data-scene=rain] .fall,[data-scene=storm] .fall{background:repeating-linear-gradient(110deg,transparent 0 15px,#cef1ff 16px,transparent 17px 32px);mask-image:repeating-linear-gradient(transparent 0 7px,#000 12px,transparent 20px 30px)}
+[data-scene=snow] .fall,[data-light=night][data-scene=clear] .fall{background:radial-gradient(circle at 15% 20%,white 1px,transparent 2px),radial-gradient(circle at 75% 69%,white 1px,transparent 1.6px);background-size:53px 60px}
+@keyframes sky-drift{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
+@keyframes sky-fall{to{transform:translateY(60px)}}
+@keyframes sky-glow{to{opacity:.68;transform:scale(.92)}}
+@keyframes reveal-plot{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=on] .mist{animation:sky-drift 17s ease-in-out infinite alternate}
+ [data-motion=on] .orb{animation:sky-glow 6s ease-in-out infinite alternate}
+ [data-motion=on] :is([data-scene=rain],[data-scene=storm]) .fall{animation:sky-fall .85s linear infinite}
+ [data-motion=on] [data-scene=snow] .fall{animation:sky-fall 5s linear infinite}
+ [data-motion=on] .chart-panel canvas{animation:reveal-plot .65s ease-out both}
+}
+[data-motion=off] .page{animation:none}

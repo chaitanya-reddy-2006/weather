@@ -55,12 +55,38 @@ function chart(canvas,series,units,formatter=localDate){
    }
  }
 }
+const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let motion=true;
+try{motion=window.localStorage.getItem("weather-motion")!=="off"}catch{}
+function applyMotion(){
+ const on=motion&&!reduced?.matches;
+ $("stage").dataset.motion=on?"on":"off";
+ $("motion").setAttribute("aria-pressed",String(on));
+ $("motion").disabled=!!reduced?.matches;
+ put("motion",reduced?.matches?"Motion reduced by system":on?"Weather effects: on":"Weather effects: off");
+}
+$("motion").addEventListener("click",()=>{
+ motion=!motion;applyMotion();
+ try{window.localStorage.setItem("weather-motion",motion?"on":"off")}catch{}
+});
+reduced?.addEventListener("change",applyMotion);applyMotion();
+function sceneFor(code){
+ if(!valid(code))return "idle";
+ if(code>=95)return "storm";
+ if((code>=71&&code<=77)||code===85||code===86)return "snow";
+ if(code>=51)return "rain";
+ if(code>=45)return "fog";
+ return code<=1?"clear":"cloud";
+}
 function renderHome(){
  if(!current)return;const l=current.local.latest||{},a=current.weather.current||{},p=current.location||{};
  put("station",stationName(current.station));put("location-name",p.latitude!=null?p.name:"Select place");put("api-location",p.latitude!=null?p.name:"Choose an Open-Meteo location");
  status("sensor-status",current.sensor_stale?"Sensor readings stale":"Sensors live",!current.sensor_stale);put("latest-time",l.t?"Updated "+localDate(l.t):"Waiting for readings");
  for(const [prefix,r] of [["local",l],["api",a]]){put(prefix+"-temp",fmt(r.temperature,"°C"));put(prefix+"-humidity",fmt(r.humidity,"%"));put(prefix+"-pressure",fmt(r.pressure," hPa"))}
- $("weather-symbol").className="weather-symbol";put("weather-symbol",weatherIcon(a.weather_code));put("weather-description",weatherDescription(a.weather_code));put("api-state",!current.weather.current?"Open-Meteo · offline":current.weather_stale?"Open-Meteo · cached":"Open-Meteo · live");put("local-error",current.local.error||(current.sensor_stale?"Check Mega logger":""));put("api-error",current.weather.error||(current.weather_stale?"Cached model data":"Model update "+localDate(a.t)));
+ $("sky").dataset.scene=sceneFor(a.weather_code);
+ const night=a.is_day===0;
+ $("sky").dataset.light=night?"night":"day";
+ $("weather-symbol").className="weather-symbol";put("weather-symbol",night&&a.weather_code===0?"☾":weatherIcon(a.weather_code));put("weather-description",weatherDescription(a.weather_code));put("api-state",!current.weather.current?"Open-Meteo · offline":current.weather_stale?"Open-Meteo · cached":"Open-Meteo · live");put("local-error",current.local.error||(current.sensor_stale?"Check Mega logger":""));put("api-error",current.weather.error||(current.weather_stale?"Cached model data":"Model update "+localDate(a.t)));
  put("air",fmt(l.air_quality));put("wind",fmt(l.wind_speed," km/h"));put("rain",reading("rainfall",l.rainfall));put("uv",fmt(l.uv_index));
  chart($("home-chart"),[{points:current.local.history.slice(-24).map(r=>({t:r.t,v:r.temperature})),color:"#90e5cc",maxGap:3600}],"°C");
 }
