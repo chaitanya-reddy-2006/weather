@@ -6,3 +6,6 @@ model_daily.npz
 model_daily.tmp.npz
 location.json
 logger_state.json
+
+model_daily_all.npz
+model_daily_all.tmp.npz

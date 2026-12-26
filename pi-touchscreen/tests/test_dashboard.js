@@ -16,7 +16,7 @@ elements.metric.value="temperature";elements["forecast-metric"].value="temperatu
 const pages=["home","analysis","prediction","logger"].map(id=>elements[id]);
 const nav=pages.map(p=>{const el=new Element();el.dataset.page=p.id;return el});
 const current={station:"WeatherCast station",local:{latest:{t:1790000000,temperature:30.8,humidity:86,pressure:1007,air_quality:92,wind_speed:7.6,rainfall:0,uv_index:1.2},history:[{t:1790000000,temperature:30.8}]},weather:{current:{t:1790000000,temperature:29,humidity:70,pressure:1010,weather_code:2},daily:[{date:"2026-12-20",temperature:29,humidity:70,pressure:1010,rainfall:0}]},location:{name:"Rajahmundry",latitude:17},sensor_stale:false,weather_stale:false,training:{running:false},model_ready:true};
-const sandbox={console,Date,Math,Number,window:{devicePixelRatio:1,addEventListener(){},scrollTo(){}},document:{getElementById(id){assert(elements[id],"Missing element: "+id);return elements[id]},createElement(){return new Element()},querySelectorAll(selector){return selector==="nav button"?nav:pages}},fetch:async()=>({ok:true,json:async()=>current}),setInterval(){}};
+const sandbox={console,Date,Math,Number,window:{devicePixelRatio:1,addEventListener(){},scrollTo(){}},document:{getElementById(id){assert(elements[id],"Missing element: "+id);return elements[id]},createElement(){return new Element()},querySelectorAll(selector){return selector==="nav button"?nav:pages}},fetch:async(path)=>({ok:true,json:async()=>path==="/api/predict"?{based_on:"2026-12-19",metadata:{metrics:{"10":{air_quality:{mae:1,rmse:2,baseline_mae:3}}}},predictions:[{date:"2026-12-20",values:{temperature:30,humidity:80,pressure:1008,wind_speed:5,rainfall:.1,air_quality:90,uv_index:4,weather_status:"Rain indicated"}}]}:current}),setInterval(){}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(require("node:path").join(__dirname,"../static/app.js"),"utf8"),sandbox);
 (async()=>{
  await new Promise(setImmediate);
@@ -29,5 +29,12 @@ vm.createContext(sandbox);vm.runInContext(fs.readFileSync(require("node:path").j
  assert.equal(elements.predictions.children.length,1);
  elements["forecast-metric"].value="humidity";elements["forecast-metric"].selectedOptions=[{textContent:"Humidity"}];elements["forecast-metric"].events.change();
  assert.equal(elements["forecast-heading"].textContent,"Daily humidity");
- console.log("Dashboard live-data and forecast metric rendering smoke tests passed.");
+ await elements.run.events.click();
+ assert.equal(elements.predictions.children[0].children.length,9);
+ assert.equal(elements.predictions.children[0].children[8].textContent,"Rain indicated");
+ elements["forecast-metric"].value="air_quality";elements["forecast-metric"].selectedOptions=[{textContent:"Air quality"}];elements["forecast-metric"].events.change();
+ assert.match(elements.evaluation.textContent,/MAE 1/);
+ elements["touch-test"].events.pointerdown({pointerType:"touch"});
+ assert.match(elements["touch-feedback"].textContent,/detected: touch/);
+ console.log("Dashboard seven-parameter forecast and pointer test passed.");
 })().catch(e=>{console.error(e);process.exitCode=1});

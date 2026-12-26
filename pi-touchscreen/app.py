@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from data import snapshot,CORE,hourly,rows
 from lstm import predict,FEATURES,HORIZONS,LOOKBACK
-from daily_model import daily_records,recent_input,DAYS,LOOKBACK as DAILY_LOOKBACK
+from daily_model import (daily_records,recent_input,DAYS,LOOKBACK as DAILY_LOOKBACK,
+    FEATURES as DAILY_FEATURES,MODEL_KIND,MODEL_FILE,AGGREGATIONS,physical_predictions,weather_status)
 from logger import Logger
 from kiosk import close_kiosk
 
@@ -40,7 +41,7 @@ def weather_for(place):
     if not (-90<=float(lat)<=90 and -180<=float(lon)<=180):raise ValueError("Invalid station coordinates.")
     raw=fetch("https://api.open-meteo.com/v1/forecast",{"latitude":lat,"longitude":lon,"timezone":place.get("timezone") or "auto",
         "current":"temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,precipitation,weather_code",
-        "hourly":"relative_humidity_2m,surface_pressure","daily":"temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max",
+        "hourly":"relative_humidity_2m,surface_pressure,wind_speed_10m","daily":"temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,uv_index_max",
         "forecast_days":10,"wind_speed_unit":"kmh"})
     current=raw["current"]
     zone=ZoneInfo(raw.get("timezone") or place.get("timezone") or "UTC")
@@ -48,15 +49,15 @@ def weather_for(place):
     now=int((t if t.tzinfo else t.replace(tzinfo=zone)).timestamp())
     hours=raw["hourly"];byday={}
     for i,t in enumerate(hours["time"]):
-        b=byday.setdefault(t[:10],{"humidity":[],"pressure":[]})
-        for k,v in (("humidity","relative_humidity_2m"),("pressure","surface_pressure")):
-            x=hours[v][i]
+        b=byday.setdefault(t[:10],{"humidity":[],"pressure":[],"wind_speed":[]})
+        for k,v in (("humidity","relative_humidity_2m"),("pressure","surface_pressure"),("wind_speed","wind_speed_10m")):
+            x=hours.get(v,[None]*len(hours["time"]))[i]
             if x is not None and math.isfinite(x):b[k].append(x)
     d=raw["daily"];forecast=[]
-    mapping={"temperature":"temperature_2m_mean","high":"temperature_2m_max","low":"temperature_2m_min","rainfall":"precipitation_sum","weather_code":"weather_code","wind_speed":"wind_speed_10m_max"}
+    mapping={"temperature":"temperature_2m_mean","high":"temperature_2m_max","low":"temperature_2m_min","rainfall":"precipitation_sum","weather_code":"weather_code","wind_speed_max":"wind_speed_10m_max","uv_index":"uv_index_max"}
     for i,day in enumerate(d["time"]):
-        item={"date":day,**{k:d[v][i] for k,v in mapping.items()}}
-        for k in ("humidity","pressure"):
+        item={"date":day,**{k:d.get(v,[None]*len(d["time"]))[i] for k,v in mapping.items()}}
+        for k in ("humidity","pressure","wind_speed"):
             a=byday.get(day,{}).get(k,[]);item[k]=sum(a)/len(a) if a else None
         forecast.append(item)
     return {"current":{"t":now,"temperature":current.get("temperature_2m"),"humidity":current.get("relative_humidity_2m"),"pressure":current.get("surface_pressure"),"wind_speed":current.get("wind_speed_10m"),"rainfall":current.get("precipitation"),"weather_code":current.get("weather_code")},
@@ -68,7 +69,7 @@ class Station:
         self.local={"latest":None,"history":[],"error":"Waiting for CSV","checked_at":None}
         self.weather=blank_weather("Waiting for Open-Meteo")
         self.logger=Logger(c["csv_path"],ROOT/"logger_state.json")
-        self.training={"running":False,"message":"Train a 10-day model from local CSV history."}
+        self.training={"running":False,"message":"Train the seven-parameter 10-day model from complete local CSV history."}
     def local_once(self):
         try:
             latest,hist=snapshot(self.c["csv_path"],self.c["timezone"])
@@ -120,7 +121,7 @@ class Station:
         return {"station":self.c.get("station_name","WeatherCast"),"local":local,"weather":weather,"location":location,"training":training,
             "sensor_stale":age is None or age>self.c.get("stale_after_seconds",120) or age < -300,
             "weather_stale":bool(weather["error"]) or not weather["fetched_at"] or time.time()-weather["fetched_at"]>2*self.c.get("api_poll_seconds",300),
-            "model_ready":(ROOT/"model_daily.npz").is_file()}
+            "model_ready":(ROOT/MODEL_FILE).is_file()}
     def train_daily(self):
         with self.lock:
             if self.training["running"]:raise ValueError("Training already running.")
@@ -140,18 +141,27 @@ class Station:
             with self.lock:self.training={"running":False,"message":message}
         threading.Thread(target=task,daemon=True).start()
     def forecast_daily(self):
-        if not (ROOT/"model_daily.npz").is_file():raise ValueError("Train the 10-day model first. Open-Meteo forecasts are available independently.")
+        if not (ROOT/MODEL_FILE).is_file():raise ValueError("Train the new seven-parameter 10-day model first. Older three-parameter weights cannot predict the extra fields; Open-Meteo works independently.")
         hist=daily_records(rows(self.c["csv_path"],self.c["timezone"],tail_bytes=32*1024*1024),self.c["timezone"])
-        x,base=recent_input(hist,self.c["timezone"])
-        with np.load(ROOT/"model_daily.npz",allow_pickle=False) as model:
+        try:x,base=recent_input(hist,self.c["timezone"])
+        except ValueError:
+            # A high-rate CSV may contain fewer than 7 days in the tail.
+            hist=daily_records(rows(self.c["csv_path"],self.c["timezone"]),self.c["timezone"])
+            x,base=recent_input(hist,self.c["timezone"])
+        with np.load(ROOT/MODEL_FILE,allow_pickle=False) as model:
             meta=json.loads(str(model["metadata"]))
-            if meta.get("kind")!="daily_lstm_v1" or meta["features"]!=list(FEATURES) or meta["lookback"]!=DAILY_LOOKBACK or meta["horizons"]!=list(DAYS) or meta.get("timezone")!=self.c["timezone"]:raise ValueError("10-day model settings differ from the station; retrain.")
-            p={k:model[k] for k in ("W","b","V","a")};pred=predict(p,x,model["mean"],model["scale"])[0]
-        if not np.isfinite(pred).all():raise ValueError("Invalid predictions. Retrain using valid sensor data.")
+            if meta.get("kind")!=MODEL_KIND or meta.get("aggregations")!=AGGREGATIONS or meta.get("features")!=list(DAILY_FEATURES) or meta["lookback"]!=DAILY_LOOKBACK or meta["horizons"]!=list(DAYS) or meta.get("timezone")!=self.c["timezone"]:raise ValueError("10-day model settings differ from the station; retrain.")
+            p={k:model[k] for k in ("W","b","V","a")};pred=physical_predictions(predict(p,x,model["mean"],model["scale"])[0])
         with self.lock:weather=self.weather.copy();location=self.location.copy()
         api={r["date"]:r for r in weather["daily"]}
         # Results refer to the station's local calendar days, not the user's selected remote location.
-        return {"predictions":[{"day":h,"date":date.fromordinal(base+h).isoformat(),"values":dict(zip(FEATURES,map(float,pred[i]))),"open_meteo":api.get(date.fromordinal(base+h).isoformat())} for i,h in enumerate(DAYS)],
+        predictions=[]
+        for i,h in enumerate(DAYS):
+            values=dict(zip(DAILY_FEATURES,map(float,pred[i])))
+            values["weather_status"]=weather_status(values)
+            day=date.fromordinal(base+h).isoformat()
+            predictions.append({"day":h,"date":day,"values":values,"open_meteo":api.get(day)})
+        return {"predictions":predictions,
             "metadata":meta,"based_on":date.fromordinal(base).isoformat(),"api_location":location.get("name"),"api_error":weather["error"]}
     # Legacy hourly method stays available for existing tests and previous model files.
     def forecast(self):

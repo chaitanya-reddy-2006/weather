@@ -48,3 +48,27 @@ class PsFallbackTests(unittest.TestCase):
         with patch("kiosk.subprocess.run",return_value=result) as call:
             self.assertEqual(ps_candidates(home,5000),[(2,1236)])
             self.assertIn("-ww",call.call_args.args[0])
+
+class LauncherBackendTests(unittest.TestCase):
+    def test_native_and_x11_backend_flags(self):
+        import json, shutil, subprocess
+        source=Path(__file__).resolve().parents[1]/"kiosk.sh"
+        for session,backend,wayland,display,expected in (
+            ("wayland","auto","wayland-0",":0","wayland"),
+            ("x11","auto","",":0","x11"),
+            ("wayland","x11","wayland-0",":0","x11"),
+        ):
+            with self.subTest(session=session,backend=backend), tempfile.TemporaryDirectory() as tmp:
+                home=Path(tmp);bindir=home/"bin";bindir.mkdir()
+                for name,code in (("curl","exit 0"),("chromium",'printf "%s\\n" "$@"')):
+                    cmd=bindir/name;cmd.write_text("#!/bin/sh\n"+code+"\n");cmd.chmod(0o700)
+                shutil.copyfile(source,home/"kiosk.sh")
+                (home/"config.json").write_text(json.dumps({"port":5000,"kiosk_backend":backend}))
+                env={**os.environ,"HOME":str(home),"PATH":str(bindir)+":"+os.environ["PATH"],"XDG_SESSION_TYPE":session,"WAYLAND_DISPLAY":wayland,"DISPLAY":display}
+                env.pop("WEATHERCAST_KIOSK_BACKEND",None)
+                subprocess.run(["bash",str(home/"kiosk.sh")],env=env,check=True,timeout=10)
+                log=(home/".local/state/weathercast/kiosk-launch.log").read_text()
+                self.assertIn("--ozone-platform="+expected,log)
+                self.assertIn("--password-store=basic",log)
+                self.assertIn("http://127.0.0.1:5000",log)
+                self.assertFalse((home/".local/state/weathercast/kiosk.pid").exists())

@@ -5,7 +5,7 @@ cd -- "$(dirname -- "$0")"
 if [ "$(id -u)" = 0 ]; then echo "Run as your regular Raspberry Pi desktop user, not root."; exit 1; fi
 ROOT=$(pwd -P)
 sudo apt update
-sudo apt install -y python3-numpy python3-serial chromium curl util-linux
+sudo apt install -y python3-numpy python3-serial chromium curl util-linux usbutils libinput-tools
 sudo usermod -aG dialout "$(id -un)"
 if [ ! -f config.json ]; then cp config.example.json config.json; echo "Edit config.json with CSV path and station coordinates, then run this script again."; exit 0; fi
 PORT=$(python3 -c 'import json; print(int(json.load(open("config.json")).get("port",5000)))')
@@ -44,6 +44,10 @@ p.write_text(re.sub(r"(?ms)^# WEATHERCAST_KIOSK\n.*?^# END_WEATHERCAST_KIOSK\n?"
 launcher="[Desktop Entry]\nType=Application\nName=Weather Forecasting\nComment=Open Weather Forecasting touchscreen dashboard\nExec=/bin/bash "+'"'+str(root/'kiosk.sh').replace('"','\\"')+'"'+"\nIcon=weather-clear\nTerminal=false\nCategories=Utility;\n"
 menu=Path.home()/".local/share/applications";menu.mkdir(parents=True,exist_ok=True)
 (app:=menu/"weathercast.desktop").write_text(launcher);app.chmod(0o755)
+# X11 fallback for older Pi OS desktops. The kiosk lock prevents duplicate launches.
+xdg=Path.home()/".config/autostart";xdg.mkdir(parents=True,exist_ok=True)
+auto=launcher.replace('\nIcon=', ' --x11-autostart\nIcon=')
+(xdg/"weathercast.desktop").write_text(auto)
 desktop=Path.home()/"Desktop"
 if desktop.is_dir():
     (copy:=desktop/"weathercast.desktop").write_text(launcher);copy.chmod(0o755)

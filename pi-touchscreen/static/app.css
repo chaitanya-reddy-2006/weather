@@ -145,3 +145,10 @@ input{min-width:0;min-height:44px;padding:10px 12px;background:#091b2d;border:1p
  h1{font-size:20px}.page-head{flex-wrap:wrap}.forecast-head .actions{margin-left:auto}.forecast-controls{flex-wrap:wrap}.forecast-controls select{flex:1}.controls{grid-template-columns:1fr 1fr}.controls button{grid-column:1/-1}.table-panel{padding:0}
  .touch-key{min-height:39px;font-size:14px}.touch-key.wide{font-size:11px}.touch-key-row{gap:3px}.touch-keyboard{padding:4px}.location-tools .secondary{font-size:11px;padding:6px}
 }
+
+/* Scroll on small touchscreens without sacrificing the seven forecast columns. */
+.table-panel{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.table-panel th:first-child,.table-panel td:first-child{position:sticky;left:0;background:#1c324b;z-index:1}
+.table-panel:focus-visible{outline:2px solid var(--accent)}
+.touch-check{display:grid;gap:6px;margin:12px 0}
+.touch-check button{justify-self:start;min-height:44px;touch-action:manipulation}

@@ -47,6 +47,15 @@ class Tests(unittest.TestCase):
             p[key][idx]=orig-eps; minus=np.mean((forward(p,x)-y)**2)
             p[key][idx]=orig
             self.assertAlmostEqual(g[key][idx],(plus-minus)/(2*eps),places=5)
+    def test_seven_input_gradient(self):
+        rng=np.random.default_rng(8)
+        p=init(rng,hidden=4,input_count=7,output_count=70)
+        x=rng.normal(0,.2,(2,7,7));y=rng.normal(0,.2,(2,70));g=grad(p,x,y)
+        key,idx="W",(7,4);orig=p[key][idx];eps=1e-5
+        p[key][idx]=orig+eps;plus=np.mean((forward(p,x)-y)**2)
+        p[key][idx]=orig-eps;minus=np.mean((forward(p,x)-y)**2)
+        p[key][idx]=orig
+        self.assertAlmostEqual(g[key][idx],(plus-minus)/(2*eps),places=5)
     def test_train_and_prediction(self):
         x,y,t,end=windows(series())
         mu=x.mean((0,1)); sd=x.std((0,1))

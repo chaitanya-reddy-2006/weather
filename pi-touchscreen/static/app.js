@@ -72,21 +72,32 @@ function renderForecast(){
  $("train").disabled=t.running||trainBusy;$("train").textContent=t.running?"Training…":"Train LSTM";
  $("run").disabled=!current.model_ready||forecastBusy||t.running;$("run").textContent=forecastBusy?"Running…":"Run LSTM";
  const model=source==="model",root=$("predictions"),field=$("forecast-metric").value,fieldName=$("forecast-metric").selectedOptions[0].textContent;root.replaceChildren();
- put("last-header",model?"API temp.":"Rain");
- put("forecast-heading",model?"Daily LSTM "+fieldName.toLowerCase():"Daily "+fieldName.toLowerCase());put("forecast-legend",model?"Local LSTM · API "+loc:"Open-Meteo · daily mean");
+ const comparable=["temperature","humidity","pressure","wind_speed","uv_index"].includes(field);
+ put("rain-header",model?"Rain mean":"Precip. total");
+ put("forecast-heading",model?"Daily LSTM "+fieldName.toLowerCase():"Daily "+fieldName.toLowerCase());
+ const label=field==="uv_index"?"daily peak":field==="rainfall"?(model?"sensor mean":"daily total"):field==="air_quality"?"raw sensor value":"daily mean";
+ put("forecast-legend",model?(comparable?"Local LSTM · API "+loc:"Local LSTM · "+label):"Open-Meteo · "+label);
+ put("forecast-units",model?"Swipe for all fields. Rain is the mean recorded mm reading, not a daily total; air quality is the raw sensor scale. UV is peak hourly mean. Status is derived by rules.":"Swipe for all fields. Rain is daily precipitation total, wind is daily mean, UV is daily maximum. Air quality is not supplied by this weather endpoint.");
  if(!forecastBusy){
    const modelMessage=t.running?t.message:forecastError||(forecast?("Based on station measurements through "+dayText(forecast.based_on)+". Remote API location is a separate forecast source."):t.message||"Train the LSTM after sufficient complete history.");
-   put("forecast-message",model?modelMessage:(current.weather.error||(current.weather_stale?"Cached API forecast":"")));
+   put("forecast-message",model?modelMessage:(field==="air_quality"?"Air quality is not available from this weather API. Use local LSTM for the sensor's air-quality scale.":current.weather.error||(current.weather_stale?"Cached API forecast":"")));
  }
  const api=current.weather.daily||[],apiByDate=new Map(api.map(d=>[d.date,d]));
  const data=model?(forecast?.predictions||[]):api;
- for(const d of data){const tr=document.createElement("tr"),r=model?d.values:d;for(const s of [dayText(d.date),fmt(r.temperature,"°C"),fmt(r.humidity,"%"),fmt(r.pressure," hPa"),model?fmt(apiByDate.get(d.date)?.temperature,"°C"):fmt(r.rainfall," mm")]){const td=document.createElement("td");td.textContent=s;tr.append(td)}root.append(tr)}
- if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent=model?"No local LSTM forecast yet.":"No Open-Meteo forecast yet. Search for a place.";tr.append(td);root.append(tr)}
+ for(const d of data){
+   const tr=document.createElement("tr"),r=model?d.values:d;
+   for(const v of [dayText(d.date),fmt(r.temperature,"°C"),fmt(r.humidity,"%"),fmt(r.pressure," hPa"),fmt(r.wind_speed," km/h"),fmt(r.rainfall," mm"),fmt(r.air_quality),fmt(r.uv_index),model?(r.weather_status||"—"):weatherDescription(r.weather_code)]){
+     const td=document.createElement("td");td.textContent=v;tr.append(td);
+   }
+   root.append(tr);
+ }
+ if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent=model?"No local LSTM forecast yet.":"No Open-Meteo forecast yet. Search for a place.";tr.append(td);root.append(tr)}
  const points=data.map(d=>({t:dayNum(d.date),v:(model?d.values:d)[field]})),series=[{points,color:model?"#90e5cc":"#8bc5ff"}];
- if(model&&forecast)series.push({points:data.map(d=>({t:dayNum(d.date),v:apiByDate.get(d.date)?.[field]})),color:"#8bc5ff",dash:[4,3]});
- chart($("forecast-chart"),series,unit[field],t=>dayText(new Date(t*1000).toISOString().slice(0,10)));
- if(model&&forecast){const metrics=forecast.metadata.metrics;const m=metrics["10"][field];put("evaluation","Day 10 "+fieldName.toLowerCase()+" holdout: MAE "+fmt(m.mae,unit[field])+" · RMSE "+fmt(m.rmse,unit[field])+" · persistence MAE "+fmt(m.baseline_mae,unit[field])+". Experimental model; selected city may differ from sensor station.")}
- else put("evaluation",model?"Forecast requires seven complete input days and sufficient training history. Missing data is never fabricated.":"Source: Open-Meteo weather models. Forecasts can change.");
+ if(model&&forecast&&comparable)series.push({points:data.map(d=>({t:dayNum(d.date),v:apiByDate.get(d.date)?.[field]})),color:"#8bc5ff",dash:[4,3]});
+ chart($("forecast-chart"),series,unit[field]||"",t=>dayText(new Date(t*1000).toISOString().slice(0,10)));
+ if(model&&forecast){const m=forecast.metadata?.metrics?.["10"]?.[field];put("evaluation",m?"Day 10 "+fieldName.toLowerCase()+" holdout: MAE "+fmt(m.mae,unit[field])+" · RMSE "+fmt(m.rmse,unit[field])+" · persistence MAE "+fmt(m.baseline_mae,unit[field])+". Experimental model; selected city may differ from sensor station.":"No evaluation available for this metric.")}
+ else put("evaluation",model?"All seven parameters need at least 18 valid hours per day, seven complete days for prediction and several months for training. Missing data is never fabricated.":"Source: Open-Meteo weather models. Forecasts can change.");
+
 }
 function renderLogger(){
  if(!logger)return;const p=$("serial-port"),signature=JSON.stringify(logger.ports),selected=p.value;
@@ -104,7 +115,7 @@ async function refreshLogger(){try{logger=await request("/api/logger");if(page==
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{if(page===b.dataset.page)return;page=b.dataset.page;document.querySelectorAll(".page").forEach(p=>p.hidden=p.id!==page);document.querySelectorAll("nav button").forEach(x=>{x.classList.toggle("active",x===b);if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});window.scrollTo(0,0);if(page==="home")renderHome();if(page==="analysis")renderAnalysis();if(page==="prediction")renderForecast();if(page==="logger")refreshLogger()}));
 $("forecast-metric").addEventListener("change",renderForecast);$("metric").addEventListener("change",renderAnalysis);$("api-tab").addEventListener("click",()=>setSource("api"));$("model-tab").addEventListener("click",()=>setSource("model"));
 $("run").addEventListener("click",async()=>{forecastError="";forecastBusy=true;setSource("model");put("forecast-message","Running 10-day prediction…");try{forecast=await request("/api/predict",{});forecastBusy=false;renderForecast()}catch(e){forecastBusy=false;forecast=null;forecastError=e.message;renderForecast()}});
-$("train").addEventListener("click",async()=>{forecastError="";trainBusy=true;setSource("model");put("forecast-message","Starting daily LSTM training…");try{await request("/api/train",{});await refresh()}catch(e){forecastError=e.message}finally{trainBusy=false;renderForecast()}});
+$("train").addEventListener("click",async()=>{forecastError="";forecast=null;trainBusy=true;setSource("model");put("forecast-message","Starting daily LSTM training…");try{await request("/api/train",{});await refresh()}catch(e){forecastError=e.message}finally{trainBusy=false;renderForecast()}});
 $("serial-port").addEventListener("change",()=>{$("logger-toggle").disabled=!$("serial-port").value});$("logger-toggle").addEventListener("click",async()=>{if(!logger)return;loggerBusy=true;renderLogger();try{logger=await request("/api/logger",{enabled:!logger.enabled,device:$("serial-port").value,baud:Number($("baud").value)})}catch(e){put("logger-error",e.message);alert(e.message)}finally{loggerBusy=false;renderLogger()}});
 $("location-button").addEventListener("click",()=>{$("place-dialog").showModal();$("place-query").focus()});$("close-place").addEventListener("click",()=>$("place-dialog").close());
 $("place-form").addEventListener("submit",async e=>{e.preventDefault();const q=$("place-query").value.trim();put("place-message","Searching…");$("place-results").replaceChildren();try{const data=await request("/api/places?q="+encodeURIComponent(q));put("place-message",data.results.length?"Select the correct place.":"No matching places. Try a nearby city.");for(const v of data.results){const b=document.createElement("button");b.className="place-result";const group=document.createElement("div"),name=document.createElement("b"),desc=document.createElement("small"),arrow=document.createElement("span");name.textContent=v.name;desc.textContent=[v.admin1,v.country].filter(Boolean).join(", ");arrow.textContent="›";group.append(name,desc);b.append(group,arrow);b.addEventListener("click",async()=>{b.disabled=true;try{await request("/api/location",{id:v.id});$("place-dialog").close();await refresh()}catch(err){put("place-message",err.message);b.disabled=false}});$("place-results").append(b)}}catch(err){put("place-message",err.message)}});
@@ -114,3 +125,6 @@ refresh();setInterval(refresh,5000);setInterval(()=>{if(page==="logger")refreshL
 $("exit-button").addEventListener("click",()=>{put("exit-message","");$("exit-dialog").showModal()});
 for(const id of ["cancel-exit","stay-button"])$(id).addEventListener("click",()=>$("exit-dialog").close());
 $("confirm-exit").addEventListener("click",async()=>{$("confirm-exit").disabled=true;put("exit-message","Closing Weather Forecasting…");try{await request("/api/exit-kiosk",{})}catch(e){put("exit-message",e.message)}finally{$("confirm-exit").disabled=false}});
+
+$("touch-test").addEventListener("pointerdown",e=>put("touch-feedback","Browser detected: "+(e.pointerType||"unknown")+" input. If using a finger, touch should be reported."));
+$("touch-test").addEventListener("click",()=>{if(!$("touch-feedback").textContent.startsWith("Browser detected:"))put("touch-feedback","Button activated (keyboard or compatibility input).")});
